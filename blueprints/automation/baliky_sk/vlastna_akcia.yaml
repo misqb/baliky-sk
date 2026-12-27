@@ -1,0 +1,38 @@
+blueprint:
+  name: Balíky SK – vlastná akcia pri zmene balíka
+  description: >-
+    Spustí ľubovoľnú akciu (reproduktor, svetlo, správa…), keď balík zmení stav.
+    V akciách sú premenné nazov, stav, stav_nazov, miesto, majitel_meno a pin.
+  domain: automation
+  input:
+    stavy:
+      name: Pri ktorých stavoch
+      default: [na_vydajnom_mieste, dorucuje_sa]
+      selector:
+        select:
+          multiple: true
+          options:
+            - {value: na_vydajnom_mieste, label: Čaká na vyzdvihnutie}
+            - {value: dorucuje_sa, label: Kuriér ho vezie}
+            - {value: dorucene, label: Doručené}
+            - {value: vratene, label: Vracia sa}
+    akcie:
+      name: Čo spraviť
+      default: []
+      selector:
+        action: {}
+mode: queued
+triggers:
+  - trigger: event
+    event_type: baliky_sk_zmena
+variables:
+  stavy: !input stavy
+  nazov: "{{ trigger.event.data.nazov }}"
+  stav: "{{ trigger.event.data.stav }}"
+  stav_nazov: "{{ trigger.event.data.stav_nazov }}"
+  miesto: "{{ trigger.event.data.miesto }}"
+  majitel_meno: "{{ trigger.event.data.majitel_meno }}"
+  pin: "{{ trigger.event.data.pin }}"
+conditions:
+  - "{{ stav in stavy }}"
+actions: !input akcie

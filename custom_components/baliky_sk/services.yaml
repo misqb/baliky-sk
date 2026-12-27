@@ -1,0 +1,75 @@
+pridat:
+  fields:
+    cislo: {selector: {text: {}}}
+    nazov: {selector: {text: {}}}
+    dopravca: {selector: {select: {options: [auto, packeta, posta, sps, dpd, gls, dhl, chronopost, alza, ine]}}}
+    od: {selector: {text: {}}}
+    ocakavane: {selector: {date: {}}}
+    miesto: {selector: {text: {}}}
+    smer: {selector: {select: {options: [prijimam, odosielam]}}}
+    majitel: {selector: {text: {}}}
+    pin: {selector: {text: {}}}
+    vratka: {selector: {boolean: {}}}
+    peniaze: {selector: {boolean: {}}}
+    reklamacia: {selector: {boolean: {}}}
+    rma: {selector: {text: {}}}
+upravit:
+  fields:
+    cislo: {required: true, selector: {text: {}}}
+    nove_cislo: {selector: {text: {}}}
+    nazov: {selector: {text: {}}}
+    dopravca: {selector: {select: {options: [auto, packeta, posta, sps, dpd, gls, dhl, chronopost, alza, ine]}}}
+    od: {selector: {text: {}}}
+    ocakavane: {selector: {date: {}}}
+    miesto: {selector: {text: {}}}
+    stav: {selector: {select: {options: [pripravuje_sa, na_ceste, dorucuje_sa, na_vydajnom_mieste, dorucene, vratene]}}}
+    smer: {selector: {select: {options: [prijimam, odosielam]}}}
+    majitel: {selector: {text: {}}}
+    vyzdvihne: {selector: {text: {}}}
+    pin: {selector: {text: {}}}
+    ulozene_do: {selector: {date: {}}}
+    pripomienky: {selector: {select: {options: [predvolene, denne, pracovne, pred_lehotou, vypnute]}}}
+    vratka: {selector: {boolean: {}}}
+    peniaze: {selector: {boolean: {}}}
+    reklamacia: {selector: {boolean: {}}}
+    rma: {selector: {text: {}}}
+    kam: {selector: {text: {}}}
+    adresa: {selector: {text: {}}}
+zaukolovat:
+  fields:
+    cislo: {required: true, selector: {text: {}}}
+    kto: {selector: {text: {}}}
+    od_koho: {selector: {text: {}}}
+prevzate:
+  fields:
+    cislo: {required: true, selector: {text: {}}}
+odstranit:
+  fields:
+    cislo: {required: true, selector: {text: {}}}
+historia:
+  fields:
+    cislo: {required: true, selector: {text: {}}}
+    akcia: {required: true, selector: {select: {options: [archivovat, obnovit, zmazat]}}}
+aktualizovat:
+  fields:
+    cislo: {selector: {text: {}}}
+spracuj_text:
+  fields:
+    text: {required: true, selector: {text: {multiline: true}}}
+    potvrdit: {selector: {boolean: {}}}
+peniaze_vratene:
+  fields:
+    cislo: {required: true, selector: {text: {}}}
+    kto: {selector: {text: {}}}
+    vratene: {selector: {boolean: {}}}
+reklamacia_vybavena:
+  fields:
+    cislo: {required: true, selector: {text: {}}}
+    vysledok: {selector: {select: {options: [opravene, vymenene, peniaze, zamietnute]}}}
+    kto: {selector: {text: {}}}
+    vybavena: {selector: {boolean: {}}}
+emaily: {}
+email_znova:
+  fields:
+    uid: {required: true, selector: {text: {}}}
+    entry_id: {selector: {text: {}}}

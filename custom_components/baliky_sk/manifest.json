@@ -1,0 +1,23 @@
+{
+  "domain": "baliky_sk",
+  "name": "Balíky SK",
+  "after_dependencies": [
+    "imap",
+    "mobile_app"
+  ],
+  "codeowners": [
+    "@misqb"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/misqb/baliky-sk",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/misqb/baliky-sk/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

@@ -1,0 +1,465 @@
+{
+  "title": "Balíky SK",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Who receives parcels?",
+        "description": "Start with yourself. Add more people, delivery places, e-mail and notifications later via Configure.",
+        "data": {
+          "meno": "Name",
+          "farba": "Colour",
+          "telefony": "Phones with the Home Assistant app",
+          "vyzdvihuje": "Picks up parcels"
+        },
+        "data_description": {
+          "telefony": "Notifications go here. Text shared from these phones is assigned to this person.",
+          "vyzdvihuje": "Offered as someone who can pick up a parcel and gets messages about shared parcels. Turn off for children."
+        }
+      },
+      "dopravcovia": {
+        "title": "Carriers",
+        "data": {
+          "dopravcovia": "Fetch status from carriers",
+          "dhl_api_kluc": "DHL API key"
+        },
+        "data_description": {
+          "dopravcovia": "DHL has an official API and Chronopost a public service. The others are read from their web tracking, which is not meant for automated use: it may stop working and you enable it at your own discretion. Parcels of a disabled carrier can still be managed manually and updated from e-mails and SMS.",
+          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL."
+        }
+      }
+    },
+    "error": {
+      "prazdne": "Please enter a name.",
+      "existuje": "This name already exists."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Parcel settings",
+        "menu_options": {
+          "osoba_nova": "Add a person",
+          "osoba_vyber": "Edit or remove a person",
+          "miesto_nove": "Add a delivery place",
+          "miesto_vyber": "Edit or remove a place",
+          "dopravcovia": "Carriers",
+          "zdroje": "E-mail, SMS and map",
+          "notifikacie": "Notifications and reminders"
+        }
+      },
+      "osoba_nova": {
+        "title": "New person",
+        "data": {
+          "meno": "Name",
+          "farba": "Colour",
+          "telefony": "Phones with the Home Assistant app",
+          "vyzdvihuje": "Picks up parcels"
+        },
+        "data_description": {
+          "telefony": "Notifications go here. Text shared from these phones is assigned to this person.",
+          "vyzdvihuje": "Offered as someone who can pick up a parcel and gets messages about shared parcels. Turn off for children."
+        }
+      },
+      "osoba_vyber": {
+        "title": "Whom to edit?",
+        "data": {
+          "vyber": "Select"
+        }
+      },
+      "osoba_uprava": {
+        "title": "Edit person",
+        "data": {
+          "meno": "Name",
+          "farba": "Colour",
+          "telefony": "Phones with the Home Assistant app",
+          "vyzdvihuje": "Picks up parcels",
+          "odstranit": "Remove"
+        },
+        "data_description": {
+          "telefony": "Notifications go here. Text shared from these phones is assigned to this person.",
+          "vyzdvihuje": "Offered as someone who can pick up a parcel and gets messages about shared parcels. Turn off for children."
+        }
+      },
+      "miesto_nove": {
+        "title": "New delivery place",
+        "description": "Where couriers deliver, e.g. home or work.",
+        "data": {
+          "nazov": "Name",
+          "ikona": "Icon (emoji)",
+          "farba": "Colour",
+          "adresa": "Address"
+        },
+        "data_description": {
+          "adresa": "Street and number is enough. If it matches the address in the carrier's e-mail, the parcel is assigned here automatically."
+        }
+      },
+      "miesto_vyber": {
+        "title": "Which place to edit?",
+        "data": {
+          "vyber": "Select"
+        }
+      },
+      "miesto_uprava": {
+        "title": "Edit place",
+        "data": {
+          "nazov": "Name",
+          "ikona": "Icon (emoji)",
+          "farba": "Colour",
+          "adresa": "Address",
+          "odstranit": "Remove"
+        },
+        "data_description": {
+          "adresa": "Street and number is enough. If it matches the address in the carrier's e-mail, the parcel is assigned here automatically."
+        }
+      },
+      "dopravcovia": {
+        "title": "Carriers",
+        "data": {
+          "dopravcovia": "Fetch status from carriers",
+          "dhl_api_kluc": "DHL API key"
+        },
+        "data_description": {
+          "dopravcovia": "DHL has an official API and Chronopost a public service. The others are read from their web tracking, which is not meant for automated use: it may stop working and you enable it at your own discretion. Parcels of a disabled carrier can still be managed manually and updated from e-mails and SMS.",
+          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL."
+        }
+      },
+      "zdroje": {
+        "title": "E-mail, SMS and map",
+        "data": {
+          "imap_entry": "Mailbox",
+          "dennik_emailov": "Keep an e-mail log",
+          "zdielanie": "Process text shared from phones",
+          "upozornenia_telefonu": "Process phone notifications (SMS, DPD and Alza apps)",
+          "mapa": "Look up pickup point locations"
+        },
+        "data_description": {
+          "imap_entry": "Pick a mailbox from the IMAP integration. A separate address that only receives parcel e-mails is recommended. Empty = e-mails are not processed.",
+          "dennik_emailov": "The last 200 e-mails (sender, subject, short excerpt) stored in your Home Assistant.",
+          "upozornenia_telefonu": "Requires the \"Last notification\" sensor enabled in the Home Assistant Android app.",
+          "mapa": "The pickup point name is sent to OpenStreetMap Nominatim."
+        }
+      },
+      "notifikacie": {
+        "title": "Notifications and reminders",
+        "data": {
+          "notifikacie": "What to notify about",
+          "notifikacie_cesta": "What to open on tap",
+          "pripomienky": "Pickup reminders",
+          "pripomienka_cas": "Reminder time"
+        },
+        "data_description": {
+          "notifikacie_cesta": "Path of the dashboard with the card, e.g. /lovelace/parcels."
+        }
+      }
+    },
+    "error": {
+      "prazdne": "Please enter a name.",
+      "existuje": "This name already exists."
+    }
+  },
+  "selector": {
+    "notif_druh": {
+      "options": {
+        "novy": "New parcel",
+        "na_vydajnom_mieste": "Ready for pickup",
+        "dorucuje_sa": "Out for delivery",
+        "dorucene": "Delivered",
+        "vratene": "Being returned",
+        "uloha": "Someone asks you to pick up",
+        "pripomienka": "Daily reminder",
+        "peniaze": "Refund still missing",
+        "reklamacia": "Complaint deadline",
+        "text": "What was found in shared text or SMS"
+      }
+    },
+    "rezim": {
+      "options": {
+        "pracovne": "Every working day",
+        "denne": "Every day",
+        "pred_lehotou": "Last 3 days before the deadline",
+        "vypnute": "Never"
+      }
+    }
+  },
+  "services": {
+    "pridat": {
+      "name": "Add parcel",
+      "description": "Adds a parcel; the carrier is detected from the number.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        },
+        "nazov": {
+          "name": "Name",
+          "description": "Name"
+        },
+        "dopravca": {
+          "name": "Carrier",
+          "description": "Carrier"
+        },
+        "od": {
+          "name": "Sender",
+          "description": "Sender"
+        },
+        "ocakavane": {
+          "name": "Expected delivery",
+          "description": "Expected delivery"
+        },
+        "miesto": {
+          "name": "Pickup point",
+          "description": "Pickup point"
+        },
+        "smer": {
+          "name": "Direction",
+          "description": "Direction"
+        },
+        "majitel": {
+          "name": "Owner",
+          "description": "A name from the settings or Spoločný (shared)."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "PIN"
+        },
+        "vratka": {
+          "name": "Return",
+          "description": "Return"
+        },
+        "peniaze": {
+          "name": "Track refund",
+          "description": "Track refund"
+        },
+        "reklamacia": {
+          "name": "Complaint",
+          "description": "Complaint"
+        },
+        "rma": {
+          "name": "RMA number",
+          "description": "RMA number"
+        }
+      }
+    },
+    "upravit": {
+      "name": "Edit parcel",
+      "description": "Changes the given fields.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        },
+        "nove_cislo": {
+          "name": "New number",
+          "description": "New number"
+        },
+        "nazov": {
+          "name": "Name",
+          "description": "Name"
+        },
+        "dopravca": {
+          "name": "Carrier",
+          "description": "Carrier"
+        },
+        "od": {
+          "name": "Sender",
+          "description": "Sender"
+        },
+        "ocakavane": {
+          "name": "Expected delivery",
+          "description": "Expected delivery"
+        },
+        "miesto": {
+          "name": "Pickup point",
+          "description": "Pickup point"
+        },
+        "stav": {
+          "name": "Status",
+          "description": "Status"
+        },
+        "smer": {
+          "name": "Direction",
+          "description": "Direction"
+        },
+        "majitel": {
+          "name": "Owner",
+          "description": "A name from the settings or Spoločný (shared)."
+        },
+        "vyzdvihne": {
+          "name": "Who picks up",
+          "description": "A name from the settings or nikto (nobody)."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "PIN"
+        },
+        "ulozene_do": {
+          "name": "Stored until",
+          "description": "Stored until"
+        },
+        "pripomienky": {
+          "name": "Reminders",
+          "description": "Reminders"
+        },
+        "vratka": {
+          "name": "Return",
+          "description": "Return"
+        },
+        "peniaze": {
+          "name": "Track refund",
+          "description": "Track refund"
+        },
+        "reklamacia": {
+          "name": "Complaint",
+          "description": "Complaint"
+        },
+        "rma": {
+          "name": "RMA number",
+          "description": "RMA number"
+        },
+        "kam": {
+          "name": "Delivery place",
+          "description": "A place name from the settings."
+        },
+        "adresa": {
+          "name": "Address",
+          "description": "Address"
+        }
+      }
+    },
+    "zaukolovat": {
+      "name": "Assign pickup",
+      "description": "Assigns the pickup and notifies the person.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        },
+        "kto": {
+          "name": "Who",
+          "description": "A name from the settings."
+        },
+        "od_koho": {
+          "name": "From whom",
+          "description": "From whom"
+        }
+      }
+    },
+    "prevzate": {
+      "name": "Picked up",
+      "description": "Marks the parcel as picked up.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        }
+      }
+    },
+    "odstranit": {
+      "name": "Remove parcel",
+      "description": "Deletes the parcel without history.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        }
+      }
+    },
+    "historia": {
+      "name": "History",
+      "description": "Archives, restores or deletes a parcel.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        },
+        "akcia": {
+          "name": "Action",
+          "description": "Action"
+        }
+      }
+    },
+    "aktualizovat": {
+      "name": "Refresh",
+      "description": "Fetches the status of one or all parcels.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        }
+      }
+    },
+    "spracuj_text": {
+      "name": "Process text",
+      "description": "Finds number, PIN and status in an SMS or e-mail.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Text"
+        },
+        "potvrdit": {
+          "name": "Fire an event with the result",
+          "description": "Fire an event with the result"
+        }
+      }
+    },
+    "peniaze_vratene": {
+      "name": "Refund received",
+      "description": "Confirms the refund arrived.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        },
+        "kto": {
+          "name": "Who",
+          "description": "A name from the settings."
+        },
+        "vratene": {
+          "name": "Refunded",
+          "description": "Refunded"
+        }
+      }
+    },
+    "reklamacia_vybavena": {
+      "name": "Complaint resolved",
+      "description": "Closes the complaint.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        },
+        "vysledok": {
+          "name": "Result",
+          "description": "Result"
+        },
+        "kto": {
+          "name": "Who",
+          "description": "A name from the settings."
+        },
+        "vybavena": {
+          "name": "Resolved",
+          "description": "Resolved"
+        }
+      }
+    },
+    "emaily": {
+      "name": "E-mail log",
+      "description": "Returns recent e-mails and what was found.",
+      "fields": {}
+    },
+    "email_znova": {
+      "name": "Reprocess e-mail",
+      "description": "Reads the e-mail again and processes it.",
+      "fields": {
+        "uid": {
+          "name": "E-mail UID",
+          "description": "E-mail UID"
+        },
+        "entry_id": {
+          "name": "IMAP entry ID",
+          "description": "IMAP entry ID"
+        }
+      }
+    }
+  }
+}
