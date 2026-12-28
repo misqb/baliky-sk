@@ -1,0 +1,22 @@
+name: Vydanie
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Zabal integraciu a priloz k vydaniu
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd custom_components/baliky_sk
+          VER=$(python3 -c "import json; print(json.load(open('manifest.json'))['version'])")
+          test "v$VER" = "$TAG" || { echo "Znacka $TAG nesedi s verziou $VER v manifest.json"; exit 1; }
+          zip -r ../../baliky_sk.zip . -x "*__pycache__*"
+          cd ../..
+          gh release upload "$TAG" baliky_sk.zip --clobber
