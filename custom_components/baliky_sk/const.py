@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "baliky_sk"
-VERZIA = "0.1.0"
+VERZIA = "0.2.0"
 PLATFORMS = ["sensor", "todo", "geo_location"]
 SIGNAL = f"{DOMAIN}_update"
 STATIKA = f"/{DOMAIN}_static"
@@ -57,6 +57,7 @@ O_MIESTA = "miesta"            # [{id, nazov, ikona, farba, adresa}]
 O_DOPRAVCOVIA = "dopravcovia"
 O_DHL = "dhl_api_kluc"
 O_IMAP = "imap_entry"
+O_PARCEL = "parcel_integracie"  # domény integrácií ha-parcel-integrations, z ktorých sa berie stav
 O_DENNIK = "dennik_emailov"
 O_ZDIELANIE = "zdielanie"
 O_UPOZORNENIA_TEL = "upozornenia_telefonu"
@@ -74,6 +75,7 @@ PREDVOLENE = {
     O_DOPRAVCOVIA: PREDVOLENI_DOPRAVCOVIA,
     O_DHL: "",
     O_IMAP: "",
+    O_PARCEL: [],
     O_DENNIK: True,
     O_ZDIELANIE: True,
     O_UPOZORNENIA_TEL: False,

@@ -16,11 +16,12 @@ from homeassistant.helpers.event import async_track_time_change, async_track_tim
 
 from . import dopravcovia as dop
 from .const import (
-    DOMAIN, INE, O_UPOZORNENIA_TEL, O_ZDIELANIE, PLATFORMS, SIGNAL, SPOLOCNY, STATIKA, STAVY, VERZIA,
+    DOMAIN, INE, O_PARCEL, O_UPOZORNENIA_TEL, O_ZDIELANIE, PLATFORMS, SIGNAL, SPOLOCNY, STATIKA, STAVY, VERZIA,
 )
 from .http import KodView, NahratView, ObrazokView
 from .manazer import REKLAMACIA_VYSLEDKY, Manazer
 from .notifikacie import Notifikacie
+from .parcel import ParcelZdroj
 
 INTERVAL = timedelta(minutes=20)
 SLUZBY = ("pridat", "upravit", "zaukolovat", "prevzate", "odstranit", "historia", "aktualizovat", "spracuj_text",
@@ -63,6 +64,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(async_track_time_change(hass, m.kontrola_peniaze, hour=10, minute=0, second=0))
     entry.async_on_unload(async_track_time_change(hass, m.kontrola_reklamacia, hour=10, minute=0, second=20))
     Notifikacie(hass, entry, m).spusti()
+    if m.moznosti[O_PARCEL]:
+        ParcelZdroj(hass, m, m.moznosti[O_PARCEL]).spusti(entry)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_create_background_task(hass, m.aktualizuj(), f"{DOMAIN}_prva_aktualizacia")

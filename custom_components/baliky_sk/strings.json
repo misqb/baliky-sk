@@ -20,11 +20,13 @@
         "title": "Carriers",
         "data": {
           "dopravcovia": "Fetch status from carriers",
-          "dhl_api_kluc": "DHL API key"
+          "dhl_api_kluc": "DHL API key",
+          "parcel_integracie": "Take status from installed integrations"
         },
         "data_description": {
           "dopravcovia": "DHL has an official API and Chronopost a public service. The others are read from their web tracking, which is not meant for automated use: it may stop working and you enable it at your own discretion. Parcels of a disabled carrier can still be managed manually and updated from e-mails and SMS.",
-          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL."
+          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL.",
+          "parcel_integracie": "The DPD integration (ha-parcel-integrations) is installed separately and uses your own myDPD account. Balíky SK only reads its status and adds new parcels from it."
         }
       }
     },
@@ -116,11 +118,13 @@
         "title": "Carriers",
         "data": {
           "dopravcovia": "Fetch status from carriers",
-          "dhl_api_kluc": "DHL API key"
+          "dhl_api_kluc": "DHL API key",
+          "parcel_integracie": "Take status from installed integrations"
         },
         "data_description": {
           "dopravcovia": "DHL has an official API and Chronopost a public service. The others are read from their web tracking, which is not meant for automated use: it may stop working and you enable it at your own discretion. Parcels of a disabled carrier can still be managed manually and updated from e-mails and SMS.",
-          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL."
+          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL.",
+          "parcel_integracie": "The DPD integration (ha-parcel-integrations) is installed separately and uses your own myDPD account. Balíky SK only reads its status and adds new parcels from it."
         }
       },
       "zdroje": {

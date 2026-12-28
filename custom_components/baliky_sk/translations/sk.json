@@ -20,11 +20,13 @@
         "title": "Dopravcovia",
         "data": {
           "dopravcovia": "Sťahovať stav od dopravcov",
-          "dhl_api_kluc": "DHL API kľúč"
+          "dhl_api_kluc": "DHL API kľúč",
+          "parcel_integracie": "Brať stav z nainštalovaných integrácií"
         },
         "data_description": {
           "dopravcovia": "DHL má oficiálne API, Chronopost verejnú službu. Ostatní sa čítajú z ich webového sledovania, ktoré nie je určené pre automaty: môže prestať fungovať a zapínaš ich na vlastné uváženie. Vypnutý dopravca sa dá stále evidovať ručne a dopĺňať z e-mailov a SMS.",
-          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz."
+          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz.",
+          "parcel_integracie": "Integrácia DPD (ha-parcel-integrations) sa inštaluje zvlášť a prihlasuješ sa v nej svojím účtom myDPD. Balíky SK z nej len čítajú stav a pridajú z nej nové zásielky."
         }
       }
     },
@@ -116,11 +118,13 @@
         "title": "Dopravcovia",
         "data": {
           "dopravcovia": "Sťahovať stav od dopravcov",
-          "dhl_api_kluc": "DHL API kľúč"
+          "dhl_api_kluc": "DHL API kľúč",
+          "parcel_integracie": "Brať stav z nainštalovaných integrácií"
         },
         "data_description": {
           "dopravcovia": "DHL má oficiálne API, Chronopost verejnú službu. Ostatní sa čítajú z ich webového sledovania, ktoré nie je určené pre automaty: môže prestať fungovať a zapínaš ich na vlastné uváženie. Vypnutý dopravca sa dá stále evidovať ručne a dopĺňať z e-mailov a SMS.",
-          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz."
+          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz.",
+          "parcel_integracie": "Integrácia DPD (ha-parcel-integrations) sa inštaluje zvlášť a prihlasuješ sa v nej svojím účtom myDPD. Balíky SK z nej len čítajú stav a pridajú z nej nové zásielky."
         }
       },
       "zdroje": {

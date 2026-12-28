@@ -10,8 +10,9 @@ from homeassistant.helpers import selector as sel
 
 from .const import (
     DOMAIN, NOTIF_DRUHY, O_DENNIK, O_DHL, O_DOPRAVCOVIA, O_IMAP, O_MAPA, O_MIESTA, O_NOTIF, O_NOTIF_CESTA, O_OSOBY,
-    O_PRIPOMIENKA_CAS, O_PRIPOMIENKY, O_UPOZORNENIA_TEL, O_ZDIELANIE, PREDVOLENE, REZIMY, SLEDOVATELNI,
+    O_PARCEL, O_PRIPOMIENKA_CAS, O_PRIPOMIENKY, O_UPOZORNENIA_TEL, O_ZDIELANIE, PREDVOLENE, REZIMY, SLEDOVATELNI,
 )
+from .parcel import DOMENY
 
 TEXT = sel.TextSelector()
 FARBY = [[14, 165, 233], [236, 72, 153], [245, 158, 11], [34, 197, 94], [168, 85, 247], [239, 68, 68]]
@@ -42,6 +43,9 @@ def schema_dopravcovia(o: dict) -> vol.Schema:
     return vol.Schema({
         vol.Optional(O_DOPRAVCOVIA, default=list(o[O_DOPRAVCOVIA])): sel.SelectSelector(sel.SelectSelectorConfig(
             options=[sel.SelectOptionDict(value=k, label=v) for k, v in SLEDOVATELNI.items()], multiple=True,
+            mode=sel.SelectSelectorMode.LIST)),
+        vol.Optional(O_PARCEL, default=list(o[O_PARCEL])): sel.SelectSelector(sel.SelectSelectorConfig(
+            options=[sel.SelectOptionDict(value=k, label=k.upper()) for k in DOMENY], multiple=True,
             mode=sel.SelectSelectorMode.LIST)),
         vol.Optional(O_DHL, description={"suggested_value": o[O_DHL]}): sel.TextSelector(
             sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD)),
@@ -155,7 +159,7 @@ class BalikyMoznosti(config_entries.OptionsFlow):
     # ---------- ostatné ----------
     async def async_step_dopravcovia(self, user_input=None):
         if user_input is not None:
-            return self._uloz(**{O_DHL: "", **user_input})
+            return self._uloz(**{O_DHL: "", O_PARCEL: [], **user_input})
         return self.async_show_form(step_id="dopravcovia", data_schema=schema_dopravcovia(self._o))
 
     async def async_step_zdroje(self, user_input=None):

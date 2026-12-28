@@ -48,9 +48,22 @@ Sprievodca sa opýta na prvého človeka a na dopravcov. Všetko ostatné je pod
 | Chronopost | áno | verejná služba |
 | Packeta, Slovenská pošta, Lidl | voliteľne | čítajú sa z webového sledovania, predvolene **vypnuté** |
 | SPS, GLS | nie | ich weby automatické čítanie zakazujú; stav z e-mailov a SMS |
-| DPD, Alza | nie | stav z e-mailov, SMS a upozornení ich appiek |
+| DPD | cez doplnkovú integráciu | pozri nižšie; bez nej stav z e-mailov, SMS a upozornení appky |
+| Alza | nie | stav z e-mailov, SMS a upozornení appky |
 
 > **Webové sledovanie** nie je určené pre automaty. Môže sa kedykoľvek zmeniť alebo prestať fungovať a zapínaš ho na vlastné uváženie. Integrácia sa hlási vlastným menom, neobchádza žiadne ochrany a každý balík kontroluje raz za 20 minút.
+
+### DPD cez doplnkovú integráciu
+
+Balíky SK vedia brať stav zásielok DPD z integrácie [ha-dpd](https://github.com/ha-parcel-integrations/ha-dpd). Je to **samostatný projekt iných autorov**, nie je súčasťou Balíkov SK.
+
+1. V HACS pridaj vlastný repozitár `https://github.com/ha-parcel-integrations/ha-dpd` (typ Integrácia), stiahni ho a reštartuj Home Assistant.
+2. Pridaj integráciu **DPD**, zvoľ Slovensko a prihlás sa účtom myDPD.
+3. V Balíkoch SK otvor **Nastaviť → Dopravcovia** a zapni **DPD** pri „Brať stav z nainštalovaných integrácií“.
+
+Nové zásielky z účtu sa pridajú samy a k ručne pridaným sa doplní stav. PIN sa ďalej berie z e-mailov a SMS.
+
+> ha-dpd používa neoficiálne rozhranie appky myDPD a tvoje heslo ukladá v Home Assistante. Môže prestať fungovať a používaš ho na vlastné uváženie. Heslo do myDPD maj iné než inde. Balíky SK ho nevidia.
 
 ### E-maily
 
