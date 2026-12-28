@@ -1,5 +1,7 @@
 # 📦 Balíky SK
 
+![Balíky SK – ilustrácia karty s vymyslenými údajmi](https://raw.githubusercontent.com/misqb/baliky-sk/main/obrazky/nahlad.png)
+
 *[English below](#english)*
 
 Integrácia pre [Home Assistant](https://www.home-assistant.io), ktorá drží na jednom mieste všetky zásielky domácnosti: čo ide, kde to čaká, dokedy, pod akým PIN kódom a kto to vyzdvihne. Je robená pre Slovensko.
