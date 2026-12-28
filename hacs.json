@@ -4,5 +4,8 @@
   "render_readme": true,
   "country": [
     "SK"
-  ]
+  ],
+  "zip_release": true,
+  "filename": "baliky_sk.zip",
+  "hide_default_branch": true
 }

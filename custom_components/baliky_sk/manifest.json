@@ -5,6 +5,9 @@
     "imap",
     "mobile_app"
   ],
+  "categories": [
+    "productivity_information"
+  ],
   "codeowners": [
     "@misqb"
   ],
@@ -19,5 +22,5 @@
   "issue_tracker": "https://github.com/misqb/baliky-sk/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.2.0"
+  "version": "0.2.1"
 }
