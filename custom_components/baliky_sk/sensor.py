@@ -152,9 +152,37 @@ def zoznam(m):
     return out
 
 
+KRATKE_MENA = {"posta": "Pošta", "alza": "Alza"}
+WIDGET_PRAZDNY = "Žiadne balíky"
+
+
+def widget_riadky(m) -> list[str]:
+    """Krátky zoznam pre widget v telefóne: „DPD PIN 1234 (Práca)“.
+    Najprv čo čaká na vyzdvihnutie, potom čo sa dnes doručuje, nakoniec kuriér na ceste.
+    Balík do boxu / na výdajné miesto sa ukáže, až keď tam je (DPD na ceste ešte nepozná spôsob doručenia)."""
+    out = []
+    for stav in ("na_vydajnom_mieste", "dorucuje_sa", "na_ceste"):
+        for b in m.baliky.values():
+            if b["stav"] != stav or b.get("prevzate") or b.get("vratka") or b.get("smer", "prijimam") != "prijimam":
+                continue
+            domov = kurier(b)
+            if stav == "na_ceste" and (not domov or b["dopravca"] == "dpd"):
+                continue
+            kam = b.get("kam", "")
+            kde = ""
+            if domov or stav == "dorucuje_sa":
+                kde = (m.kam_nazov(kam) if kam and kam != INE else "") or b.get("adresa") or ""
+            kde = " ".join((kde or m.miesto(b) or ("Výdajné miesto" if stav == "na_vydajnom_mieste" else "Kuriér")).split(",")[0].split())
+            d = b["dopravca"]
+            meno = (b.get("od") if d == "ine" else "") or KRATKE_MENA.get(d) or DOPRAVCOVIA.get(d, d)
+            kod = f" PIN {b['pin']}" if b.get("pin") else f" heslo {b['heslo']}" if b.get("heslo") else ""
+            out.append(f"{meno}{kod} ({kde})")
+    return out
+
+
 async def async_setup_entry(hass, entry, async_add_entities):
     m = hass.data[DOMAIN]
-    async_add_entities([BalikySensor(m), VyzdvihnutSensor(m), OdoslaneSensor(m), HistoriaSensor(m)])
+    async_add_entities([BalikySensor(m), VyzdvihnutSensor(m), OdoslaneSensor(m), HistoriaSensor(m), WidgetSensor(m)])
 
 
 class _Base(SensorEntity):
@@ -206,6 +234,24 @@ class VyzdvihnutSensor(_Base):
     def native_value(self):
         return sum(1 for b in self.m.baliky.values()
                    if not b.get("prevzate") and b["stav"] == "na_vydajnom_mieste" and b.get("smer", "prijimam") == "prijimam")
+
+
+class WidgetSensor(_Base):
+    """Krátky text pre widget na ploche telefónu. Stav = jeden riadok, atribút text = každý balík na svojom riadku."""
+    _attr_name = "Balíky widget"
+    _attr_unique_id = f"{DOMAIN}_widget"
+    _attr_icon = "mdi:package-variant-closed"
+    _unrecorded_attributes = frozenset({"text"})
+
+    @property
+    def native_value(self):
+        s = " · ".join(widget_riadky(self.m)) or WIDGET_PRAZDNY
+        return s if len(s) <= 255 else s[:254] + "…"  # stav v HA má najviac 255 znakov
+
+    @property
+    def extra_state_attributes(self):
+        r = widget_riadky(self.m)
+        return {"text": "\n".join(r) or WIDGET_PRAZDNY, "pocet": len(r)}
 
 
 class OdoslaneSensor(_Base):

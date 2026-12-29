@@ -4,18 +4,30 @@
 
 *[English below](#english)*
 
-Integrácia pre [Home Assistant](https://www.home-assistant.io), ktorá drží na jednom mieste všetky zásielky domácnosti: čo ide, kde to čaká, dokedy, pod akým PIN kódom a kto to vyzdvihne. Je robená pre Slovensko.
+**Balíky celej domácnosti v Home Assistante, ktorý už máš. Bez ďalšej appky v telefóne.**
+
+Jeden balík je v Packete, druhý v AlzaBoxe a tretí vezie kuriér. PIN prišiel do SMS tomu, kto je práve v práci. Balíky SK to dajú na jedno miesto: čo ide, kde to čaká, dokedy, pod akým PIN kódom a kto to vyzdvihne.
+
+## Na čo je to dobré
+
+- **Idem okolo, zoberiem.** PIN aj výdajné miesto vidia všetci doma, nikto nemusí volať ani preposielať SMS.
+- **Kód na jedno ťuknutie.** Kde sa dá skenovať, ukáže karta čiarový kód alebo QR. Inde, napríklad v AlzaBoxe, ukáže PIN veľkým písmom.
+- **PIN rovno na ploche telefónu.** [Widget](#widget-v-telefóne) ukáže, čo kde čaká, bez otvárania appky.
+- **Žiadne prepisovanie.** Číslo zásielky, PIN, miesto a lehotu si prečíta z e-mailu alebo SMS.
+- **Vratka nekončí odoslaním.** Po 14 dňoch sa pripomenie, či e-shop vrátil peniaze, a pripomína sa, kým to nepotvrdíš.
+- **Reklamácia nezapadne.** Stráži 30-dňovú lehotu odo dňa, keď tovar dorazil k predajcovi.
+
+**Pre koho asi nie je:** ak ti príde balík raz za čas a stačí ti SMS, toto nepotrebuješ. Zmysel má tam, kde nakupujú viacerí, balíky chodia často alebo Home Assistant používate ako spoločnú appku pre domácnosť.
 
 ## Čo vie
 
-- **Zásielky** od Packety, Slovenskej pošty, SPS, DPD, GLS, DHL, Chronopostu, objednávky z Alzy a čokoľvek iné zadané ručne
-- **Číta e-maily a SMS**: nájde číslo zásielky, PIN, výdajné miesto aj lehotu na vyzdvihnutie
-- **Ľudia a miesta podľa teba**: mená, farby, telefóny, domov, práca…
-- **Notifikácie s tlačidlami**: Prevzaté, Zadať PIN, poprosiť druhého o vyzdvihnutie, Navigovať
-- **Denná pripomienka** balíkov, ktoré čakajú na vyzdvihnutie
-- **Vratky** vrátane sledovania, či prišli peniaze, a **reklamácie** s 30-dňovou lehotou
-- **Karta** na dashboard s úpravou, skenovaním kódov, QR a čiarovými kódmi na okienko
-- **Mapa** výdajných miest a **história**
+- **Dopravcovia:** Packeta, Slovenská pošta, SPS, DPD, GLS, DHL, Chronopost, objednávky z Alzy a čokoľvek iné zadané ručne. Nie u všetkých sa stav sťahuje sám, pozri [prehľad](#dopravcovia).
+- **Ľudia a miesta podľa teba:** mená, farby, telefóny, domov, práca… Kto žije sám, nastaví len seba.
+- **Notifikácie s tlačidlami:** Prevzaté, Zadať PIN, poprosiť druhého o vyzdvihnutie, Navigovať. Čo nechceš, vypneš.
+- **Karta** na dashboard, **mapa** výdajných miest a **história**
+- **Senzor pre widget** v telefóne, ďalšie senzory a udalosti pre vlastné automatizácie
+
+Všetko ostáva uložené v tvojom Home Assistante, podrobnosti sú v časti [Súkromie](#súkromie).
 
 ## Inštalácia
 
@@ -125,9 +137,32 @@ Karta `custom:baliky-sk-emaily-card` ukáže posledné e-maily a čo sa v nich n
 
 Živé skenovanie kamerou potrebuje HTTPS alebo appku Home Assistant.
 
+## Widget v telefóne
+
+Senzor `sensor.baliky_widget` drží krátky zoznam toho, čo ťa čaká:
+
+```text
+DPD PIN 1234 (Práca)
+Packeta PIN 567890 (Z-BOX Hlavná 12)
+```
+
+Ukazuje balíky pripravené na vyzdvihnutie, dnes doručované a kuriéra na ceste. Balík do boxu alebo na výdajné miesto sa objaví, až keď tam naozaj je. Keď nič nečaká, je tam „Žiadne balíky“.
+
+**Android:** podrž prst na ploche → *Widgety → Home Assistant* → widget so **šablónou** (Template) a vlož:
+
+```jinja
+{{ state_attr('sensor.baliky_widget', 'text') }}
+```
+
+Alebo použi widget **stavu entity** a vyber *Balíky widget*, všetko bude v jednom riadku.
+
+**iPhone:** appka Home Assistant má tiež widget, do ktorého sa dá vložiť šablóna. Použi rovnakú.
+
+Widget sa neobnovuje okamžite, ťuknutím ho obnovíš. PIN na ploche vidí každý, kto má v ruke odomknutý telefón.
+
 ## Automatizácie
 
-**Senzory:** `sensor.baliky` (na ceste), `sensor.baliky_na_vyzdvihnutie`, `sensor.baliky_odoslane`, `sensor.baliky_historia`. Podrobnosti sú v atribúte `baliky`.
+**Senzory:** `sensor.baliky` (na ceste), `sensor.baliky_na_vyzdvihnutie`, `sensor.baliky_odoslane`, `sensor.baliky_historia`, `sensor.baliky_widget`. Podrobnosti sú v atribúte `baliky`.
 
 **Udalosti**
 
@@ -162,7 +197,7 @@ To isté bez písania YAML: [blueprint vlastná akcia](blueprints/automation/bal
 
 ## Súkromie
 
-- Balíky, PIN kódy, obrázky aj denník e-mailov ostávajú **vo tvojom Home Assistante** (`.storage/baliky_sk.*` a `baliky_sk_obrazky/`). PIN kódy sú aj v atribútoch senzora, vidí ich teda každý s prístupom do tvojho HA.
+- Balíky, PIN kódy, obrázky aj denník e-mailov ostávajú **vo tvojom Home Assistante** (`.storage/baliky_sk.*` a `baliky_sk_obrazky/`). PIN kódy sú aj v atribútoch senzora, vidí ich teda každý s prístupom do tvojho HA. Stav senzora `sensor.baliky_widget` sa s PIN kódmi ukladá aj do histórie; ak to nechceš, vylúč ho v nastavení [recorder](https://www.home-assistant.io/integrations/recorder/) alebo senzor vypni.
 - Dopravcovi sa posiela iba číslo zásielky.
 - Názov výdajného miesta sa posiela službe OpenStreetMap kvôli mape. Dá sa vypnúť.
 - Obrázok čiarového kódu do notifikácie (`/api/baliky_sk/kod/…`) funguje bez prihlásenia, lebo ho sťahuje telefón. Nakreslí len text z adresy, nič o balíkoch neprezradí.
@@ -185,6 +220,10 @@ logger:
     custom_components.baliky_sk: debug
 ```
 
+## Ako to vzniklo
+
+Integrácia vznikla pre vlastnú domácnosť a kód je písaný s pomocou AI (Claude). Je to skorá verzia, kód je otvorený a každá zmena prechádza kontrolami Home Assistanta (hassfest) a HACS. Chyby a nápady patria do [Issues](https://github.com/misqb/baliky-sk/issues).
+
 ## Licencia
 
 [MIT](LICENSE). Použité súčasti sú v [NOTICE.md](NOTICE.md). Projekt nie je spojený so žiadnym z dopravcov.
@@ -193,7 +232,7 @@ logger:
 
 ## English
 
-Parcel management for Home Assistant, focused on **Slovak carriers**. It tracks shipments, reads parcel e-mails and SMS (number, PIN, pickup point, deadline), sends actionable notifications to the right person and ships with its own dashboard card. The settings wizard is available in English; the card, notifications and text recognition are **Slovak only** for now.
+All your household's parcels in the Home Assistant you already run, with no extra app. Focused on **Slovak carriers**. It tracks shipments, reads parcel e-mails and SMS (number, PIN, pickup point, deadline), sends actionable notifications to the right person and ships with its own dashboard card. The settings wizard is available in English; the card, notifications and text recognition are **Slovak only** for now.
 
 **Install:** HACS → ⋮ → Custom repositories → add this repository as *Integration* → download → restart → *Settings → Devices & services → Add integration → Balíky SK*.
 
@@ -201,4 +240,6 @@ Parcel management for Home Assistant, focused on **Slovak carriers**. It tracks 
 
 **Card:** *Edit dashboard → Add card → Balíky SK*, or `type: custom:baliky-sk-card`.
 
-DHL uses its official API (free key), Chronopost a public service. Packeta, Slovenská pošta and Lidl are read from their web tracking, which is not intended for automated use: they are **off by default** and may stop working at any time. SPS, GLS, DPD and Alza are updated from e-mails, SMS and app notifications only.
+The code is written with the help of AI (Claude). This is an early version; bug reports are welcome in [Issues](https://github.com/misqb/baliky-sk/issues).
+
+DHL uses its official API (free key), Chronopost a public service. Packeta, Slovenská pošta and Lidl are read from their web tracking, which is not intended for automated use: they are **off by default** and may stop working at any time. SPS, GLS and Alza are updated from e-mails, SMS and app notifications only; DPD too, unless you add the separate [ha-dpd](https://github.com/ha-parcel-integrations/ha-dpd) integration.

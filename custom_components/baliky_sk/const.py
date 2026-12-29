@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "baliky_sk"
-VERZIA = "0.2.1"
+VERZIA = "0.3.0"
 PLATFORMS = ["sensor", "todo", "geo_location"]
 SIGNAL = f"{DOMAIN}_update"
 STATIKA = f"/{DOMAIN}_static"
