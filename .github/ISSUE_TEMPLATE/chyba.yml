@@ -1,0 +1,20 @@
+name: Niečo nefunguje
+description: Chyba integrácie alebo karty
+body:
+  - type: markdown
+    attributes:
+      value: "Pred odoslaním **vymaž osobné údaje**: mená, adresy, PIN kódy a čísla zásielok nahraď vymyslenými."
+  - type: input
+    id: verzia
+    attributes: {label: Verzia Balíky SK a Home Assistant}
+    validations: {required: true}
+  - type: input
+    id: dopravca
+    attributes: {label: Dopravca}
+  - type: textarea
+    id: popis
+    attributes: {label: Čo sa stalo a čo si čakal}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes: {label: Záznam z logu (bez osobných údajov)}
