@@ -9,10 +9,10 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector as sel
 
 from .const import (
-    DOMAIN, NOTIF_DRUHY, O_DENNIK, O_DHL, O_DOPRAVCOVIA, O_IMAP, O_MAPA, O_MIESTA, O_NOTIF, O_NOTIF_CESTA, O_OSOBY,
+    DOMAIN, NOTIF_DRUHY, O_ARCHIV, O_DENNIK, O_DHL, O_DOPRAVCOVIA, O_IMAP, O_MAPA, O_MIESTA, O_NOTIF, O_NOTIF_CESTA, O_OSOBY,
     O_PARCEL, O_PRIPOMIENKA_CAS, O_PRIPOMIENKY, O_UPOZORNENIA_TEL, O_ZDIELANIE, PREDVOLENE, REZIMY, SLEDOVATELNI,
 )
-from .parcel import DOMENY
+from .parcel import DOMENY, nainstalovane
 
 TEXT = sel.TextSelector()
 FARBY = [[14, 165, 233], [236, 72, 153], [245, 158, 11], [34, 197, 94], [168, 85, 247], [239, 68, 68]]
@@ -39,16 +39,17 @@ def schema_miesto(x: dict | None = None) -> vol.Schema:
     })
 
 
-def schema_dopravcovia(o: dict) -> vol.Schema:
+def schema_dopravcovia(hass, o: dict) -> vol.Schema:
+    mam = nainstalovane(hass)
     return vol.Schema({
         vol.Optional(O_DOPRAVCOVIA, default=list(o[O_DOPRAVCOVIA])): sel.SelectSelector(sel.SelectSelectorConfig(
             options=[sel.SelectOptionDict(value=k, label=v) for k, v in SLEDOVATELNI.items()], multiple=True,
             mode=sel.SelectSelectorMode.LIST)),
-        vol.Optional(O_PARCEL, default=list(o[O_PARCEL])): sel.SelectSelector(sel.SelectSelectorConfig(
-            options=[sel.SelectOptionDict(value=k, label=k.upper()) for k in DOMENY], multiple=True,
-            mode=sel.SelectSelectorMode.LIST)),
         vol.Optional(O_DHL, description={"suggested_value": o[O_DHL]}): sel.TextSelector(
             sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD)),
+        vol.Optional(O_PARCEL, default=list(o[O_PARCEL])): sel.SelectSelector(sel.SelectSelectorConfig(
+            options=[sel.SelectOptionDict(value=k, label=f"{k.upper()} (ha-{k}{'' if k in mam else ' – nenainštalované'})") for k in DOMENY],
+            multiple=True, mode=sel.SelectSelectorMode.LIST)),
     })
 
 
@@ -81,7 +82,7 @@ class BalikyFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_dopravcovia(self, user_input=None):
         if user_input is not None:
             return self.async_create_entry(title="Balíky SK", data={}, options={**self._o, **user_input})
-        return self.async_show_form(step_id="dopravcovia", data_schema=schema_dopravcovia(PREDVOLENE))
+        return self.async_show_form(step_id="dopravcovia", data_schema=schema_dopravcovia(self.hass, PREDVOLENE))
 
     @staticmethod
     @callback
@@ -102,7 +103,7 @@ class BalikyMoznosti(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input=None):
         menu = ["osoba_nova"] + (["osoba_vyber"] if self._o[O_OSOBY] else []) + ["miesto_nove"] \
-            + (["miesto_vyber"] if self._o[O_MIESTA] else []) + ["dopravcovia", "zdroje", "notifikacie"]
+            + (["miesto_vyber"] if self._o[O_MIESTA] else []) + ["dopravcovia", "zdroje", "notifikacie", "historia"]
         return self.async_show_menu(step_id="init", menu_options=menu)
 
     # ---------- spoločné pre ľudí a miesta ----------
@@ -160,7 +161,7 @@ class BalikyMoznosti(config_entries.OptionsFlow):
     async def async_step_dopravcovia(self, user_input=None):
         if user_input is not None:
             return self._uloz(**{O_DHL: "", O_PARCEL: [], **user_input})
-        return self.async_show_form(step_id="dopravcovia", data_schema=schema_dopravcovia(self._o))
+        return self.async_show_form(step_id="dopravcovia", data_schema=schema_dopravcovia(self.hass, self._o))
 
     async def async_step_zdroje(self, user_input=None):
         o = self._o
@@ -173,6 +174,14 @@ class BalikyMoznosti(config_entries.OptionsFlow):
             vol.Required(O_ZDIELANIE, default=o[O_ZDIELANIE]): sel.BooleanSelector(),
             vol.Required(O_UPOZORNENIA_TEL, default=o[O_UPOZORNENIA_TEL]): sel.BooleanSelector(),
             vol.Required(O_MAPA, default=o[O_MAPA]): sel.BooleanSelector(),
+        }))
+
+    async def async_step_historia(self, user_input=None):
+        if user_input is not None:
+            return self._uloz(**user_input)
+        return self.async_show_form(step_id="historia", data_schema=vol.Schema({
+            vol.Required(O_ARCHIV, default=self._o[O_ARCHIV]): sel.NumberSelector(sel.NumberSelectorConfig(
+                min=0, max=720, step=1, unit_of_measurement="h", mode=sel.NumberSelectorMode.BOX)),
         }))
 
     async def async_step_notifikacie(self, user_input=None):

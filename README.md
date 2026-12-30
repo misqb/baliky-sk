@@ -53,6 +53,7 @@ Sprievodca sa opýta na prvého človeka a na dopravcov. Všetko ostatné je pod
 | **Dopravcovia** | Od koho sťahovať stav, a DHL API kľúč. |
 | **E-mail, SMS a mapa** | Odkiaľ brať informácie. |
 | **Notifikácie a pripomienky** | O čom, kedy a čo sa otvorí po ťuknutí. |
+| **História** | Po koľkých hodinách zmiznú doručené balíky z karty. |
 
 ### Dopravcovia
 
@@ -61,11 +62,11 @@ Sprievodca sa opýta na prvého človeka a na dopravcov. Všetko ostatné je pod
 | DHL | áno | oficiálne API, [kľúč zadarmo](https://developer.dhl.com) (Shipment Tracking – Unified) |
 | Chronopost | áno | verejná služba |
 | Packeta, Slovenská pošta, Lidl | voliteľne | čítajú sa z webového sledovania, predvolene **vypnuté** |
-| SPS, GLS | nie | ich weby automatické čítanie zakazujú; stav z e-mailov a SMS |
+| GLS, SPS | voliteľne | ich weby si automatické čítanie **neželajú** (`robots.txt`); predvolene **vypnuté**, čítajú sa najviac raz za hodinu. Bez zapnutia stav z e-mailov a SMS |
 | DPD | cez doplnkovú integráciu | pozri nižšie; bez nej stav z e-mailov, SMS a upozornení appky |
 | Alza | nie | stav z e-mailov, SMS a upozornení appky |
 
-> **Webové sledovanie** nie je určené pre automaty. Môže sa kedykoľvek zmeniť alebo prestať fungovať a zapínaš ho na vlastné uváženie. Integrácia sa hlási vlastným menom, neobchádza žiadne ochrany a každý balík kontroluje raz za 20 minút.
+> **Webové sledovanie** nie je určené pre automaty. Môže sa kedykoľvek zmeniť alebo prestať fungovať a zapínaš ho na vlastné uváženie. Integrácia sa hlási vlastným menom, neobchádza žiadne ochrany a každý balík kontroluje raz za 20 minút, pri GLS a SPS raz za hodinu.
 
 ### DPD cez doplnkovú integráciu
 
@@ -88,7 +89,7 @@ Nové zásielky z účtu sa pridajú samy a k ručne pridaným sa doplní stav. 
 ### SMS a zdieľanie z telefónu
 
 - **Zdieľanie (Android):** v správe alebo e-maile zvoľ *Zdieľať → Home Assistant*.
-- **SMS a appky DPD / Alza (Android):** v appke Home Assistant zapni senzor **Last notification** a v integrácii **Spracovať upozornenia telefónu**.
+- **SMS a appky DPD / Alza (Android):** v appke Home Assistant zapni senzor **Last notification**, v jeho nastaveniach vyplň **Zoznam povolení** (Správy, myDPD, Alza; bez neho novšia appka neposiela nič) a v integrácii zapni **Spracovať upozornenia telefónu**.
 - **Vloženie textu:** pridaj položku do zoznamu úloh **Balíky SMS**. Výsledok sa ukáže namiesto nej.
 
 ## Karta na dashboard
@@ -242,4 +243,4 @@ All your household's parcels in the Home Assistant you already run, with no extr
 
 The code is written with the help of AI (Claude). This is an early version; bug reports are welcome in [Issues](https://github.com/misqb/baliky-sk/issues).
 
-DHL uses its official API (free key), Chronopost a public service. Packeta, Slovenská pošta and Lidl are read from their web tracking, which is not intended for automated use: they are **off by default** and may stop working at any time. SPS, GLS and Alza are updated from e-mails, SMS and app notifications only; DPD too, unless you add the separate [ha-dpd](https://github.com/ha-parcel-integrations/ha-dpd) integration.
+DHL uses its official API (free key), Chronopost a public service. Packeta, Slovenská pošta and Lidl are read from their web tracking, which is not intended for automated use: they are **off by default** and may stop working at any time. GLS and SPS can be enabled too, but their sites ask not to be read automatically (`robots.txt`), so they are off by default and read at most once an hour. Alza is updated from e-mails, SMS and app notifications only; DPD too, unless you add the separate [ha-dpd](https://github.com/ha-parcel-integrations/ha-dpd) integration.

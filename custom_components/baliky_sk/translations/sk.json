@@ -20,13 +20,13 @@
         "title": "Dopravcovia",
         "data": {
           "dopravcovia": "Sťahovať stav od dopravcov",
-          "dhl_api_kluc": "DHL API kľúč",
-          "parcel_integracie": "Brať stav z nainštalovaných integrácií"
+          "dhl_api_kluc": "DHL API kľúč (len pre DHL)",
+          "parcel_integracie": "Stav DPD z doplnkovej integrácie"
         },
         "data_description": {
-          "dopravcovia": "DHL má oficiálne API, Chronopost verejnú službu. Ostatní sa čítajú z ich webového sledovania, ktoré nie je určené pre automaty: môže prestať fungovať a zapínaš ich na vlastné uváženie. Vypnutý dopravca sa dá stále evidovať ručne a dopĺňať z e-mailov a SMS.",
-          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz.",
-          "parcel_integracie": "Integrácia DPD (ha-parcel-integrations) sa inštaluje zvlášť a prihlasuješ sa v nej svojím účtom myDPD. Balíky SK z nej len čítajú stav a pridajú z nej nové zásielky."
+          "dopravcovia": "DPD a Alza v zozname nie sú, ich stav sa dopĺňa z e-mailov, SMS a upozornení ich appiek. DHL má oficiálne API, Chronopost verejnú službu. Ostatní sa čítajú z ich webového sledovania, ktoré nie je určené pre automaty: môže prestať fungovať a zapínaš ich na vlastné uváženie. Weby GLS a SPS automatické čítanie výslovne odmietajú (robots.txt), preto sa čítajú najviac raz za hodinu. Vypnutý dopravca sa dá stále evidovať ručne a dopĺňať z e-mailov a SMS.",
+          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz. Kľúč nesúvisí s DPD.",
+          "parcel_integracie": "Nepovinné. DPD sa inak dopĺňa len z e-mailov, SMS a appky myDPD. Integrácia ha-dpd (ha-parcel-integrations) sa inštaluje zvlášť a prihlasuješ sa v nej svojím účtom myDPD. Žiadny kľúč tu netreba. Balíky SK z nej len čítajú stav a pridajú z nej nové zásielky."
         }
       }
     },
@@ -46,7 +46,8 @@
           "miesto_vyber": "Upraviť alebo odstrániť miesto",
           "dopravcovia": "Dopravcovia",
           "zdroje": "E-mail, SMS a mapa",
-          "notifikacie": "Notifikácie a pripomienky"
+          "notifikacie": "Notifikácie a pripomienky",
+          "historia": "História"
         }
       },
       "osoba_nova": {
@@ -87,7 +88,7 @@
         "description": "Kam vám kuriéri nosia balíky, napríklad domov alebo do práce.",
         "data": {
           "nazov": "Názov",
-          "ikona": "Ikona (emoji)",
+          "ikona": "Ikona (emoji alebo mdi:home)",
           "farba": "Farba",
           "adresa": "Adresa"
         },
@@ -105,7 +106,7 @@
         "title": "Upraviť miesto",
         "data": {
           "nazov": "Názov",
-          "ikona": "Ikona (emoji)",
+          "ikona": "Ikona (emoji alebo mdi:home)",
           "farba": "Farba",
           "adresa": "Adresa",
           "odstranit": "Odstrániť"
@@ -118,13 +119,13 @@
         "title": "Dopravcovia",
         "data": {
           "dopravcovia": "Sťahovať stav od dopravcov",
-          "dhl_api_kluc": "DHL API kľúč",
-          "parcel_integracie": "Brať stav z nainštalovaných integrácií"
+          "dhl_api_kluc": "DHL API kľúč (len pre DHL)",
+          "parcel_integracie": "Stav DPD z doplnkovej integrácie"
         },
         "data_description": {
-          "dopravcovia": "DHL má oficiálne API, Chronopost verejnú službu. Ostatní sa čítajú z ich webového sledovania, ktoré nie je určené pre automaty: môže prestať fungovať a zapínaš ich na vlastné uváženie. Vypnutý dopravca sa dá stále evidovať ručne a dopĺňať z e-mailov a SMS.",
-          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz.",
-          "parcel_integracie": "Integrácia DPD (ha-parcel-integrations) sa inštaluje zvlášť a prihlasuješ sa v nej svojím účtom myDPD. Balíky SK z nej len čítajú stav a pridajú z nej nové zásielky."
+          "dopravcovia": "DPD a Alza v zozname nie sú, ich stav sa dopĺňa z e-mailov, SMS a upozornení ich appiek. DHL má oficiálne API, Chronopost verejnú službu. Ostatní sa čítajú z ich webového sledovania, ktoré nie je určené pre automaty: môže prestať fungovať a zapínaš ich na vlastné uváženie. Weby GLS a SPS automatické čítanie výslovne odmietajú (robots.txt), preto sa čítajú najviac raz za hodinu. Vypnutý dopravca sa dá stále evidovať ručne a dopĺňať z e-mailov a SMS.",
+          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz. Kľúč nesúvisí s DPD.",
+          "parcel_integracie": "Nepovinné. DPD sa inak dopĺňa len z e-mailov, SMS a appky myDPD. Integrácia ha-dpd (ha-parcel-integrations) sa inštaluje zvlášť a prihlasuješ sa v nej svojím účtom myDPD. Žiadny kľúč tu netreba. Balíky SK z nej len čítajú stav a pridajú z nej nové zásielky."
         }
       },
       "zdroje": {
@@ -139,7 +140,7 @@
         "data_description": {
           "imap_entry": "Vyber schránku z integrácie IMAP. Odporúčame samostatnú adresu, na ktorú si preposielaš len e-maily o balíkoch. Prázdne = e-maily sa nespracúvajú.",
           "dennik_emailov": "Posledných 200 e-mailov (odosielateľ, predmet, krátka ukážka) uložených v tvojom Home Assistante.",
-          "upozornenia_telefonu": "V appke Home Assistant treba na Androide zapnúť senzor „Last notification“.",
+          "upozornenia_telefonu": "Len Android: v appke Home Assistant zapni senzor „Last notification“ a povoľ prístup k oznámeniam. V nastaveniach senzora potom vyplň „Zoznam povolení“ (stačí appka Správy, myDPD a Alza), inak novšia appka neposiela nič a senzor ostane neznámy.",
           "mapa": "Názov výdajného miesta sa odošle službe OpenStreetMap Nominatim."
         }
       },
@@ -153,6 +154,15 @@
         },
         "data_description": {
           "notifikacie_cesta": "Cesta k dashboardu s kartou, napríklad /lovelace/baliky."
+        }
+      },
+      "historia": {
+        "title": "História",
+        "data": {
+          "archiv_hodiny": "Presunúť doručené a prevzaté do histórie po"
+        },
+        "data_description": {
+          "archiv_hodiny": "V hodinách: 24 = deň, 120 = 5 dní, 0 = hneď (do 20 minút). Vratky čakajúce na peniaze a otvorené reklamácie ostanú na karte vždy."
         }
       }
     },

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "baliky_sk"
-VERZIA = "0.3.0"
+VERZIA = "0.4.0"
 PLATFORMS = ["sensor", "todo", "geo_location"]
 SIGNAL = f"{DOMAIN}_update"
 STATIKA = f"/{DOMAIN}_static"
@@ -44,7 +44,12 @@ SLEDOVATELNI = {
     "packeta": "Packeta (webové sledovanie)",
     "posta": "Slovenská pošta (webové sledovanie)",
     "lidl": "Lidl e-shop (webové sledovanie)",
+    "gls": "GLS (webové sledovanie – web si automaty neželá)",
+    "sps": "SPS (webové sledovanie – web si automaty neželá)",
 }
+# weby, ktoré v robots.txt automatické čítanie odmietajú – len na výslovné zapnutie a najviac raz za hodinu
+SETRNE = ("gls", "sps")
+SETRNE_MINUT = 55
 PREDVOLENI_DOPRAVCOVIA = ["dhl", "chronopost"]
 
 SPOLOCNY = "spolocny"
@@ -66,6 +71,7 @@ O_NOTIF = "notifikacie"        # zoznam zapnutých druhov
 O_NOTIF_CESTA = "notifikacie_cesta"
 O_PRIPOMIENKY = "pripomienky"
 O_PRIPOMIENKA_CAS = "pripomienka_cas"
+O_ARCHIV = "archiv_hodiny"      # po koľkých hodinách presunúť doručené / prevzaté do histórie
 
 NOTIF_DRUHY = ("novy", "na_vydajnom_mieste", "dorucuje_sa", "dorucene", "vratene", "uloha", "pripomienka",
                "peniaze", "reklamacia", "text")
@@ -84,5 +90,6 @@ PREDVOLENE = {
     O_NOTIF_CESTA: "/lovelace/0",
     O_PRIPOMIENKY: "pracovne",
     O_PRIPOMIENKA_CAS: "09:00:00",
+    O_ARCHIV: 120,
 }
 REZIMY = ("pracovne", "denne", "pred_lehotou", "vypnute")

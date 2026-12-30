@@ -3,6 +3,14 @@
  * Ľudia, miesta a farby sa berú z nastavení integrácie (atribúty senzora).
  */
 const BAZA = "/baliky_sk_static";
+// emoji → mdi ikona: kiosky a niektoré Linuxy nemajú emoji font. Mení len text medzi značkami, nie atribúty.
+const EMOJI = { "📍": "map-marker", "💶": "cash", "🛠": "tools", "📦": "package-variant-closed", "🙋": "account-arrow-right", "📅": "calendar", "🔑": "key-variant",
+  "✏": "pencil", "🤝": "handshake", "📷": "camera", "🚚": "truck-delivery", "🔔": "bell", "➕": "plus", "📥": "tray-arrow-down", "📤": "tray-arrow-up",
+  "📬": "mailbox-up", "🎉": "party-popper", "✅": "check-circle", "⏳": "timer-sand", "❌": "close-circle", "🔄": "refresh", "⌨": "keyboard", "🗣": "account-voice",
+  "🏠": "home", "🏡": "home-variant", "🏢": "office-building", "🏭": "factory", "💼": "briefcase", "🏫": "school", "🛒": "cart", "🏬": "store",
+  "❓": "help-circle", "⚠": "alert", "↩": "keyboard-return", "🔍": "magnify" };
+const R_IKONY = new RegExp(`<[^>]*>|mdi:[a-z0-9-]+|(${Object.keys(EMOJI).join("|")})\\uFE0F?`, "gu");
+const ikony = (html) => html.replace(R_IKONY, (m, e) => (m[0] == "<" ? m : `<ha-icon class="ik" icon="${e ? "mdi:" + EMOJI[e] : m}"></ha-icon>`));
 let OSOBY = { spolocny: ["Spoločný", "100,116,139"] }, VYZDV = [], KAM = { ine: ["📍", "Iné", "100,116,139"] };
 const NEZNAMA = ["", "100,116,139"];
 const os = (k) => OSOBY[k] || NEZNAMA;
@@ -113,11 +121,11 @@ class BalikyCard extends HTMLElement {
 
   _skupina(b) {
     const m = (b.miesto || "").toLowerCase();
-    if (b.caka_peniaze) return ["💶 Čaká na vrátenie peňazí", "mdi:cash-refund", "22,163,74"];
-    if (b.caka_reklamacia) return ["🛠️ Reklamácie – čaká sa na vybavenie", "mdi:tools", "234,88,12"];
-    if (b.reklamacia) return ["🛠️ Reklamácie – na ceste k predajcovi", "mdi:tools", "14,165,233"];
-    if (b.vratka && b.stav != "odniest") return ["↩️ Vratky – na ceste do e-shopu", "mdi:keyboard-return", "14,165,233"];
-    if (b.vratka) return ["↩️ Vratky – treba odniesť", "mdi:keyboard-return", "249,115,22"];
+    if (b.caka_peniaze) return ["Čaká na vrátenie peňazí", "mdi:cash-refund", "22,163,74"];
+    if (b.caka_reklamacia) return ["Reklamácie – čaká sa na vybavenie", "mdi:tools", "234,88,12"];
+    if (b.reklamacia) return ["Reklamácie – na ceste k predajcovi", "mdi:tools", "14,165,233"];
+    if (b.vratka && b.stav != "odniest") return ["Vratky – na ceste do e-shopu", "mdi:keyboard-return", "14,165,233"];
+    if (b.vratka) return ["Vratky – treba odniesť", "mdi:keyboard-return", "249,115,22"];
     if (b.stav == "dorucene") return ["Doručené", "mdi:package-check", "100,116,139"];
     if (!b.miesto) return b.stav == "dorucuje_sa"
       ? [KAM[b.kam] && b.kam != "ine" ? `Kuriér – ${KAM[b.kam][1]}` : "Kuriér vezie", "mdi:truck-fast", "245,158,11"]
@@ -216,11 +224,11 @@ class BalikyCard extends HTMLElement {
     if (b.kurier && !b.prevzate && b.adresa) {
       // adresa je známa z e-mailu dopravcu – bez výberu, len informácia
       const k = KAM[b.kam];
-      h += `<div class="hint">🚚 Kuriér príde: ${k && b.kam != "ine" ? `<b>${k[0]} ${esc(k[1])}</b> · ` : ""}${esc(b.adresa)}</div>`;
+      h += `<div class="hint">🚚 Kuriér príde: ${k && b.kam != "ine" ? `<b>${esc(k[0])} ${esc(k[1])}</b> · ` : ""}${esc(b.adresa)}</div>`;
     } else if (b.kurier && !b.prevzate) {
       h += `<div class="kam"><span class="kl">🚚 Kuriér príde:</span>${Object.entries(KAM).map(([k, [ik, t, rgb]]) => {
         const on = b.kam == k;
-        return `<button class="kb ${on ? "on" : ""}" style="${on ? `background:rgb(${rgb});color:#fff;border-color:rgb(${rgb})` : ""}" data-act="kam" data-k="${k}" data-c="${esc(b.cislo)}">${ik} ${esc(t)}</button>`;
+        return `<button class="kb ${on ? "on" : ""}" style="${on ? `background:rgb(${rgb});color:#fff;border-color:rgb(${rgb})` : ""}" data-act="kam" data-k="${k}" data-c="${esc(b.cislo)}">${esc(ik)} ${esc(t)}</button>`;
       }).join("")}${b.kam ? "" : `<span class="kn">nevedno</span>`}</div>`
         ;
     }
@@ -304,7 +312,7 @@ class BalikyCard extends HTMLElement {
     this._strana = strana;
     z = z.slice(strana * NA_STRANU, (strana + 1) * NA_STRANU);
     const MES = ["január", "február", "marec", "apríl", "máj", "jún", "júl", "august", "september", "október", "november", "december"];
-    let out = `<div class="hl"><input class="hladat" type="search" placeholder="🔍 Hľadať (názov, číslo, obchod, miesto)…" value="${esc(this._hladat || "")}"></div>
+    let out = `<div class="hl"><input class="hladat" type="search" placeholder="Hľadať (názov, číslo, obchod, miesto)…" value="${esc(this._hladat || "")}"></div>
       <div class="chips">${[["", "Všetky balíky", "71,85,105"], ...Object.entries(OSOBY).map(([k, [t, rgb]]) => [k, k == "spolocny" ? "Len spoločné" : t, rgb])].map(([k, t, rgb]) =>
         `<button class="chip ${(this._osoba || "") == k ? "on" : ""}" style="${(this._osoba || "") == k ? `background:rgb(${rgb});color:#fff` : ""}" data-act="hosoba" data-v="${k}">${esc(t)}</button>`).join("")}</div>`;
     if (!vsetko) return out + `<div class="prazdne">${q || this._osoba ? "Nič som nenašiel." : "História je zatiaľ prázdna.<br><small>Prevzaté balíky sa sem presunú.</small>"}</div>`;
@@ -341,7 +349,7 @@ class BalikyCard extends HTMLElement {
     if (this._cfg.historia) {
       const f = this.shadowRoot.activeElement && this.shadowRoot.activeElement.classList.contains("hladat");
       const pos = f ? this.shadowRoot.activeElement.selectionStart : 0;
-      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap">${this._historia()}</div>`;
+      this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap">${ikony(this._historia())}</div>`;
       if (f) { const i = this.shadowRoot.querySelector(".hladat"); i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) {} }
       return;
     }
@@ -364,7 +372,7 @@ class BalikyCard extends HTMLElement {
         <ha-icon icon="${ikona}"></ha-icon><div class="sn">${esc(nazov)}</div><div class="sk">${g.b.length} ks${geo && !isNaN(parseFloat(geo.state)) ? ` · ${esc(geo.state)} km` : ""}</div></div>
         ${g.b.map((b) => this._riadok(b)).join("")}</div>`;
     }
-    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap">${out}</div>`;
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap">${ikony(out)}</div>`;
     this._qrKody();
     this._nacitajObr();
   }
@@ -537,7 +545,7 @@ class BalikyCard extends HTMLElement {
     o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px";
     o.innerHTML = `<video playsinline muted style="width:100%;max-height:75vh;object-fit:cover${kamera.get() == "predna" ? ";transform:scaleX(-1)" : ""}"></video>
       <div style="color:#fff;font:600 14px sans-serif">Namier na čiarový alebo QR kód</div>
-      <div style="display:flex;gap:10px"><button data-x="otoc" style="padding:10px 14px;border:none;border-radius:10px;font:600 14px sans-serif">🔄 ${kamera.get() == "predna" ? "Zadná" : "Predná"}</button><button data-x="foto" style="padding:10px 14px;border:none;border-radius:10px;font:600 14px sans-serif">📷 Odfotiť</button>
+      <div style="display:flex;gap:10px"><button data-x="otoc" style="padding:10px 14px;border:none;border-radius:10px;font:600 14px sans-serif">${kamera.get() == "predna" ? "Zadná" : "Predná"}</button><button data-x="foto" style="padding:10px 14px;border:none;border-radius:10px;font:600 14px sans-serif">Odfotiť</button>
       <button data-x="zrus" style="padding:10px 14px;border:none;border-radius:10px;font:600 14px sans-serif">Zrušiť</button></div>`;
     document.body.appendChild(o);
     let citac = null, hotovo = false;
@@ -601,6 +609,12 @@ class BalikyCard extends HTMLElement {
       this._edit = "__novy__";
       this._form = { smer: this._cfg.smer, vratka: "", peniaze: "", dopravca: "auto", majitel: "spolocny", vyzdvihne: "", pripomienky: "predvolene" };
       this._obrPovodny = "";
+      // nedotknutý formulár sa po 2 min sám zavrie (kiosk / tablet na stene)
+      const prazdny = JSON.stringify(this._form);
+      clearTimeout(this._zavri);
+      this._zavri = setTimeout(() => {
+        if (this._edit == "__novy__" && !this._obrBlob && !this._busy && JSON.stringify(this._form) == prazdny) { this._edit = null; this._render(); }
+      }, 120000);
     } else {
       this._edit = b.cislo;
       this._form = { cislo: b.cislo.startsWith("M") ? "" : b.cislo, nazov: b.nazov == b.cislo ? "" : b.nazov, dopravca: b.dopravca_kod || "ine",
@@ -741,6 +755,7 @@ const CSS = `
 .kam .kn{font-size:.8em;opacity:.6}
 .wrap{display:flex;flex-direction:column;gap:10px}
 ha-icon{--mdc-icon-size:20px;flex:none}
+ha-icon.ik{--mdc-icon-size:1.2em;width:1.2em;height:1.2em;display:inline-flex;vertical-align:-.22em}
 .skup{border-radius:14px;background:rgba(127,127,127,.10);overflow:hidden}
 .sh{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff}
 .sh ha-icon{--mdc-icon-size:22px}

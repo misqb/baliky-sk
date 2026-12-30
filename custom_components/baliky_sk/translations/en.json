@@ -20,13 +20,13 @@
         "title": "Carriers",
         "data": {
           "dopravcovia": "Fetch status from carriers",
-          "dhl_api_kluc": "DHL API key",
-          "parcel_integracie": "Take status from installed integrations"
+          "dhl_api_kluc": "DHL API key (DHL only)",
+          "parcel_integracie": "DPD status from an add-on integration"
         },
         "data_description": {
-          "dopravcovia": "DHL has an official API and Chronopost a public service. The others are read from their web tracking, which is not meant for automated use: it may stop working and you enable it at your own discretion. Parcels of a disabled carrier can still be managed manually and updated from e-mails and SMS.",
-          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL.",
-          "parcel_integracie": "The DPD integration (ha-parcel-integrations) is installed separately and uses your own myDPD account. Balíky SK only reads its status and adds new parcels from it."
+          "dopravcovia": "DPD and Alza are not in the list; their status comes from e-mails, SMS and notifications of their apps. DHL has an official API and Chronopost a public service. The others are read from their web tracking, which is not meant for automated use: it may stop working and you enable it at your own discretion. The GLS and SPS sites explicitly ask not to be read automatically (robots.txt), so they are read at most once an hour. Parcels of a disabled carrier can still be managed manually and updated from e-mails and SMS.",
+          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL. The key has nothing to do with DPD.",
+          "parcel_integracie": "Optional. Otherwise DPD is updated only from e-mails, SMS and the myDPD app. The ha-dpd integration (ha-parcel-integrations) is installed separately and uses your own myDPD account. No key is needed here. Balíky SK only reads its status and adds new parcels from it."
         }
       }
     },
@@ -46,7 +46,8 @@
           "miesto_vyber": "Edit or remove a place",
           "dopravcovia": "Carriers",
           "zdroje": "E-mail, SMS and map",
-          "notifikacie": "Notifications and reminders"
+          "notifikacie": "Notifications and reminders",
+          "historia": "History"
         }
       },
       "osoba_nova": {
@@ -87,7 +88,7 @@
         "description": "Where couriers deliver, e.g. home or work.",
         "data": {
           "nazov": "Name",
-          "ikona": "Icon (emoji)",
+          "ikona": "Icon (emoji or mdi:home)",
           "farba": "Colour",
           "adresa": "Address"
         },
@@ -105,7 +106,7 @@
         "title": "Edit place",
         "data": {
           "nazov": "Name",
-          "ikona": "Icon (emoji)",
+          "ikona": "Icon (emoji or mdi:home)",
           "farba": "Colour",
           "adresa": "Address",
           "odstranit": "Remove"
@@ -118,13 +119,13 @@
         "title": "Carriers",
         "data": {
           "dopravcovia": "Fetch status from carriers",
-          "dhl_api_kluc": "DHL API key",
-          "parcel_integracie": "Take status from installed integrations"
+          "dhl_api_kluc": "DHL API key (DHL only)",
+          "parcel_integracie": "DPD status from an add-on integration"
         },
         "data_description": {
-          "dopravcovia": "DHL has an official API and Chronopost a public service. The others are read from their web tracking, which is not meant for automated use: it may stop working and you enable it at your own discretion. Parcels of a disabled carrier can still be managed manually and updated from e-mails and SMS.",
-          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL.",
-          "parcel_integracie": "The DPD integration (ha-parcel-integrations) is installed separately and uses your own myDPD account. Balíky SK only reads its status and adds new parcels from it."
+          "dopravcovia": "DPD and Alza are not in the list; their status comes from e-mails, SMS and notifications of their apps. DHL has an official API and Chronopost a public service. The others are read from their web tracking, which is not meant for automated use: it may stop working and you enable it at your own discretion. The GLS and SPS sites explicitly ask not to be read automatically (robots.txt), so they are read at most once an hour. Parcels of a disabled carrier can still be managed manually and updated from e-mails and SMS.",
+          "dhl_api_kluc": "Free at developer.dhl.com → Shipment Tracking – Unified. Without a key only a link is shown for DHL. The key has nothing to do with DPD.",
+          "parcel_integracie": "Optional. Otherwise DPD is updated only from e-mails, SMS and the myDPD app. The ha-dpd integration (ha-parcel-integrations) is installed separately and uses your own myDPD account. No key is needed here. Balíky SK only reads its status and adds new parcels from it."
         }
       },
       "zdroje": {
@@ -139,7 +140,7 @@
         "data_description": {
           "imap_entry": "Pick a mailbox from the IMAP integration. A separate address that only receives parcel e-mails is recommended. Empty = e-mails are not processed.",
           "dennik_emailov": "The last 200 e-mails (sender, subject, short excerpt) stored in your Home Assistant.",
-          "upozornenia_telefonu": "Requires the \"Last notification\" sensor enabled in the Home Assistant Android app.",
+          "upozornenia_telefonu": "Android only: enable the \"Last notification\" sensor in the Home Assistant app and grant notification access. Then fill in the sensor's \"Allow list\" (Messages, myDPD and Alza are enough); without it newer app versions send nothing and the sensor stays unknown.",
           "mapa": "The pickup point name is sent to OpenStreetMap Nominatim."
         }
       },
@@ -153,6 +154,15 @@
         },
         "data_description": {
           "notifikacie_cesta": "Path of the dashboard with the card, e.g. /lovelace/parcels."
+        }
+      },
+      "historia": {
+        "title": "History",
+        "data": {
+          "archiv_hodiny": "Move delivered and collected parcels to history after"
+        },
+        "data_description": {
+          "archiv_hodiny": "In hours: 24 = one day, 120 = 5 days, 0 = right away (within 20 minutes). Returns waiting for a refund and open complaints always stay on the card."
         }
       }
     },

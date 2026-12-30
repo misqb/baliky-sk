@@ -4,6 +4,14 @@ const kedy = (t) => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleSt
 const cisty = (t) => String(t || "").replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi, "\n").replace(/<[^>]+>/g, " ")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/[ \t ]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 
+// emoji → mdi ikona: kiosky a niektoré Linuxy nemajú emoji font. Mení len text medzi značkami, nie atribúty.
+const EMOJI = { "📍": "map-marker", "💶": "cash", "🛠": "tools", "📦": "package-variant-closed", "🙋": "account-arrow-right", "📅": "calendar", "🔑": "key-variant",
+  "✏": "pencil", "🤝": "handshake", "📷": "camera", "🚚": "truck-delivery", "🔔": "bell", "➕": "plus", "📥": "tray-arrow-down", "📤": "tray-arrow-up",
+  "📬": "mailbox-up", "🎉": "party-popper", "✅": "check-circle", "⏳": "timer-sand", "❌": "close-circle", "🔄": "refresh", "⌨": "keyboard", "🗣": "account-voice",
+  "🏠": "home", "🏡": "home-variant", "🏢": "office-building", "🏭": "factory", "💼": "briefcase", "🏫": "school", "🛒": "cart", "🏬": "store",
+  "❓": "help-circle", "⚠": "alert", "↩": "keyboard-return", "🔍": "magnify" };
+const R_IKONY = new RegExp(`<[^>]*>|mdi:[a-z0-9-]+|(${Object.keys(EMOJI).join("|")})\\uFE0F?`, "gu");
+const ikony = (html) => html.replace(R_IKONY, (m, e) => (m[0] == "<" ? m : `<ha-icon class="ik" icon="${e ? "mdi:" + EMOJI[e] : m}"></ha-icon>`));
 class EmailyCard extends HTMLElement {
   setConfig(c) { this._cfg = c || {}; this._emaily = null; this._otv = {}; this._filter = ""; if (!this.shadowRoot) this.attachShadow({ mode: "open" }); }
   getCardSize() { return 10; }
@@ -26,22 +34,22 @@ class EmailyCard extends HTMLElement {
   async _text(e) {
     const k = e.entry_id + "|" + e.uid;
     if (this._otv[k] && this._otv[k] !== true) return;
-    this._otv[k] = "⏳ Načítavam…"; this._render();
+    this._otv[k] = "Načítavam…"; this._render();
     try {
       const r = await this._hass.callWS({ type: "call_service", domain: "imap", service: "fetch", service_data: { entry: e.entry_id || this._entry, uid: String(e.uid) }, return_response: true });
       this._otv[k] = cisty(r.response.text) || "(prázdny text)";
-    } catch (err) { this._otv[k] = "⚠️ E-mail sa nepodarilo načítať (možno už bol zo schránky zmazaný). " + (err.message || ""); }
+    } catch (err) { this._otv[k] = "E-mail sa nepodarilo načítať (možno už bol zo schránky zmazaný). " + (err.message || ""); }
     this._render();
   }
 
   async _znova(e, el) {
     if (!confirm(`Spracovať znova e-mail „${e.predmet}“?\nMôže pridať alebo aktualizovať balík (a poslať notifikáciu).`)) return;
-    el.disabled = true; el.textContent = "⏳";
+    el.disabled = true; el.textContent = "…";
     try {
       const r = await this._hass.callWS({ type: "call_service", domain: "baliky_sk", service: "email_znova", service_data: { uid: String(e.uid), entry_id: e.entry_id }, return_response: true });
       const v = r.response;
-      alert(v.ok ? (v.vysledok?.length ? "✅ " + v.vysledok.join("\n") : "Nič sa nerozpoznalo.") : "⚠️ " + v.chyba);
-    } catch (err) { alert("⚠️ " + (err.message || err)); }
+      alert(v.ok ? (v.vysledok?.length ? "" + v.vysledok.join("\n") : "Nič sa nerozpoznalo.") : "Chyba: " + v.chyba);
+    } catch (err) { alert("Chyba: " + (err.message || err)); }
     this._nacitaj();
   }
 
@@ -64,18 +72,19 @@ class EmailyCard extends HTMLElement {
       .v.nic{background:rgba(127,127,127,.12);color:var(--secondary-text-color)}.v.err{background:rgba(239,68,68,.12);color:rgb(239,68,68)}
       .t{margin-top:8px;font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;padding:10px;border-radius:10px;background:var(--card-background-color);border:1px solid var(--divider-color);cursor:text;user-select:text}
       .ak{display:flex;gap:6px;margin-top:8px}.ak button{border:none;border-radius:10px;padding:7px 12px;font:600 12px sans-serif;cursor:pointer;background:rgba(14,165,233,.16);color:rgb(14,165,233)}
+      ha-icon.ik{--mdc-icon-size:1.2em;width:1.2em;height:1.2em;display:inline-flex;vertical-align:-.22em}
       .pr{text-align:center;color:var(--secondary-text-color);padding:20px}
     </style><ha-card>
       <div class="hd"><div class="chip"><ha-icon icon="mdi:email-fast-outline"></ha-icon></div>
         <div><div class="ttl">E-maily o balíkoch</div><div class="sub">${em ? `${em.length} e-mailov · ${ok} rozpoznaných · ťukni = celý text` : "Načítavam…"}</div></div>
-        <button class="rf" data-a="obnov" title="Obnoviť">🔄</button></div>
+        <button class="rf" data-a="obnov" title="Obnoviť"><ha-icon icon="mdi:refresh"></ha-icon></button></div>
       <input placeholder="Hľadať (predmet, odosielateľ, číslo balíka…)" value="${esc(this._filter)}">
-      ${this._chyba ? `<div class="v err">⚠️ ${esc(this._chyba)}</div>` : ""}
+      ${this._chyba ? `<div class="v err">${esc(this._chyba)}</div>` : ""}
       ${em && !zoz.length ? `<div class="pr">Žiadne e-maily${f ? " pre toto hľadanie" : ""}.</div>` : ""}
       ${zoz.map((e, i) => {
         const k = e.entry_id + "|" + e.uid, t = this._otv[k];
-        const v = e.vysledok?.length ? `<div class="v">${e.vysledok.map(esc).join("\n")}</div>`
-          : e.poznamka.startsWith("chyba") ? `<div class="v err">⚠️ ${esc(e.poznamka)}</div>`
+        const v = e.vysledok?.length ? `<div class="v">${ikony(e.vysledok.map(esc).join("\n"))}</div>`
+          : e.poznamka.startsWith("chyba") ? `<div class="v err">${esc(e.poznamka)}</div>`
           : `<div class="v nic">${e.poznamka ? esc(e.poznamka) : "— nič sa nerozpoznalo"}</div>`;
         return `<div class="m" data-i="${i}"><div class="r1"><div class="p">${esc(e.predmet || "(bez predmetu)")}</div><div class="d">${kedy(e.datum || e.prijate)}</div></div>
           <div class="od">${esc(e.od)}${e.poznamka && e.vysledok?.length ? " · " + esc(e.poznamka) : ""}</div>${v}

@@ -22,10 +22,10 @@ from .const import (
     DOMAIN, DOPRAVCOVIA, EVENT_NOVY, EVENT_PENIAZE, EVENT_REKLAMACIA, EVENT_TEXT, EVENT_ULOHA, EVENT_ZDIELANY_TEXT,
     EVENT_ZMENA, INE, O_DENNIK, O_DHL, O_DOPRAVCOVIA, O_IMAP, O_MAPA, O_MIESTA, O_OSOBY, O_PRIPOMIENKY, PREDVOLENE,
     SIGNAL, SPOLOCNY, SPOLOCNY_MENO, STAVY,
+    O_ARCHIV, SETRNE, SETRNE_MINUT,
 )
 
 _LOGGER = logging.getLogger(__name__)
-AUTO_ARCHIV_DNI = 5          # prevzaté/doručené sa po X dňoch presunie do histórie
 ARCHIV_MAX = 300
 OBR_MAX = 6 * 1024 * 1024
 OBR_NAZOV = re.compile(r"^[0-9a-f]{20}\.(jpg|png|webp)$")
@@ -59,6 +59,7 @@ class Manazer:
         self.osoby: dict[str, dict] = {x["id"]: x for x in o[O_OSOBY]}
         self.miesta_dor: dict[str, dict] = {x["id"]: x for x in o[O_MIESTA]}
         self.sledovane: set[str] = set(o[O_DOPRAVCOVIA])
+        self._stiahnute: dict = {}  # číslo → kedy sa naposledy sťahoval stav
         dop.DHL_KLUC = (o[O_DHL] or "").strip()
         self.store = Store(hass, 1, f"{DOMAIN}.data")
         self.baliky: dict[str, dict] = {}
@@ -177,7 +178,7 @@ class Manazer:
                 "pridane": dt_util.now().isoformat(timespec="seconds"),
                 "stav": "neznamy" if dopravca in self.sledovane else "na_ceste",
                 "stav_text": "" if dopravca in self.sledovane else (
-                    "Objednávka – číslo zásielky doplním z e-mailu/SMS" if dopravca == "alza" else "Sleduj na stránke dopravcu"),
+                    "Objednávka – číslo zásielky doplním z e-mailu/SMS" if dopravca == "alza" else "Stav doplním z e-mailu alebo SMS"),
                 "miesto": "",
                 "udalosti": [],
                 "prevzate": False,
@@ -239,7 +240,7 @@ class Manazer:
         if b.get("vratka") and b["stav"] != "odniest" and not b.get("prevzate") and not b.get("udalosti"):
             b.update(stav="odniest", stav_text=VRATKA_TEXT)
         if b["dopravca"] not in self.sledovane and b["stav"] == "neznamy":
-            b.update(stav="na_ceste", stav_text="Sleduj na stránke dopravcu")
+            b.update(stav="na_ceste", stav_text="Stav doplním z e-mailu alebo SMS")
         b["link"] = "" if b.get("vratka") else (dop.link(b["dopravca"], nove) or "")
         for k, v in kw.items():
             if v is None:
@@ -296,7 +297,7 @@ class Manazer:
             b["vratka"] = False
             b["peniaze"] = False
             b["stav"] = "neznamy" if b["dopravca"] in self.sledovane else "na_ceste"
-            b["stav_text"] = "" if b["dopravca"] in self.sledovane else "Sleduj na stránke dopravcu"
+            b["stav_text"] = "" if b["dopravca"] in self.sledovane else "Stav doplním z e-mailu alebo SMS"
 
     # ---------- obrázky (QR / screenshot) ----------
     @property
@@ -597,7 +598,8 @@ class Manazer:
         if not zs or b.get("prevzate") or b.get("vratka"):
             return False
         dpd_partner = b["dopravca"] == "chronopost" and bool(b.get("partner"))  # na Slovensku doručuje DPD – stav aj z appky myDPD
-        if b["dopravca"] in self.sledovane and not dpd_partner and not (b["dopravca"] == "dhl" and not dop.DHL_KLUC):
+        if b["dopravca"] in self.sledovane and not dpd_partner and not (b["dopravca"] == "dhl" and not dop.DHL_KLUC) \
+                and not (b["dopravca"] in SETRNE and b.get("chyba")):  # keď web GLS/SPS neodpovedá, platí e-mail a SMS
             return False  # stav dodá sledovanie dopravcu
         st, txt = zs
         poradie = ["neznamy", "pripravuje_sa", "na_ceste", "dorucuje_sa", "na_vydajnom_mieste", "dorucene"]
@@ -630,6 +632,8 @@ class Manazer:
         # prevzaté už nesleduj – okrem odoslaných, kým ich dopravca nedoručí (kvôli času doručenia)
         if b.get("prevzate") and not (b.get("smer") == "odosielam" and b.get("stav") != "dorucene"):
             return
+        if not cez_lidl:
+            self._stiahnute[cislo] = dt_util.utcnow()
         session = async_get_clientsession(self.hass)
         try:
             res = await (dop.lidl(session, b["lidl_obj"], cislo) if cez_lidl else dop.FETCH[b["dopravca"]](session, cislo))
@@ -683,10 +687,15 @@ class Manazer:
         b["aktualizovane"] = dt_util.now().isoformat(timespec="seconds")
         await self._geokoduj(b)
 
+    def _este_nie(self, cislo, b) -> bool:
+        """GLS a SPS čítaj najviac raz za hodinu (ostatných pri každom kole)."""
+        t = self._stiahnute.get(cislo)
+        return bool(b and b["dopravca"] in SETRNE and t and dt_util.utcnow() - t < timedelta(minutes=SETRNE_MINUT))
+
     async def aktualizuj(self, *_):
         async with self._lock:
             # archivácia starých
-            limit = dt_util.now() - timedelta(days=AUTO_ARCHIV_DNI)
+            limit = dt_util.now() - timedelta(hours=float(self.moznosti[O_ARCHIV]))
             for c, b in list(self.baliky.items()):
                 kedy = b.get("prevzate_kedy") or (b.get("zmena") if b["stav"] == "dorucene" else None)
                 if (b.get("prevzate") or b["stav"] == "dorucene") and kedy and not self.caka_peniaze(b) and not self.caka_reklamacia(b):
@@ -694,13 +703,15 @@ class Manazer:
                     if t and t < limit:
                         self.archivovat(c)
             for c in list(self.baliky):
+                if self._este_nie(c, self.baliky.get(c)):
+                    continue
                 await self.aktualizuj_jeden(c)
                 await asyncio.sleep(1)
             # odoslané v histórii, ktoré ešte neboli doručené – dosleduj čas doručenia (max 30 dní)
             hranica = dt_util.now() - timedelta(days=30)
             for c, b in list(self.archiv.items()):
                 t = dt_util.parse_datetime(b.get("archivovane") or "")
-                if b.get("smer") == "odosielam" and b.get("stav") not in ("dorucene", "vratene") and t and t > hranica:
+                if b.get("smer") == "odosielam" and b.get("stav") not in ("dorucene", "vratene") and t and t > hranica and not self._este_nie(c, b):
                     await self.aktualizuj_jeden(c, b, tichy=True)
                     await asyncio.sleep(1)
             self.uloz()
@@ -935,6 +946,8 @@ class Manazer:
                 vysledok.append(f"❓ Stav „{zs[1]}“ – neviem ku ktorému z {len(kand)} balíkov ({napoveda}).")
         if pin and pin == alza_pin:
             pin = ""  # už uložený k Alza objednávke
+        if pin and not najdene and not dop.o_baliku(text):
+            pin = ""  # správa nie je o balíku
         if pin and not najdene:
             kandidati = [
                 b for b in self.baliky.values()

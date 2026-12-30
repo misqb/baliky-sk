@@ -297,6 +297,87 @@ async def posta(session: aiohttp.ClientSession, cislo: str) -> dict:
     }
 
 
+async def sps(session: aiohttp.ClientSession, cislo: str) -> dict:
+    alnum = norm_cislo(cislo)
+    c = alnum if re.fullmatch(r"SK\d[A-Z0-9]{14,17}", alnum) else re.sub(r"\D", "", cislo)  # Webship číslo ide celé
+    params = {"cmd": "SDG_SEARCH", "sprache": "sk", "sdg_landnr": "", "sdg_mandnr": "", "sdg_lfdnr": c}
+    if len(c) >= 12 and c.isdigit():
+        params.update(sdg_landnr=c[:3], sdg_mandnr=c[3:6], sdg_lfdnr=c[6:])
+    async with session.get(
+        "https://t-t.sps-sro.sk/result.php", params=params, headers={"User-Agent": UA}, timeout=TIMEOUT
+    ) as r:
+        r.raise_for_status()
+        t = await r.text(errors="replace")
+    if "nenajdene" in _bez_diakritiky(t):
+        return {"stav": "chyba", "stav_text": "Zásielka sa nenašla"}
+    udal = []
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S | re.I):
+        cells = [_txt(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S | re.I)]
+        cells = [x for x in cells if x]
+        if len(cells) >= 2 and re.match(r"\d{1,2}\.\d{1,2}\.\d{4}", cells[0]):
+            datum = cells[0] + (" " + cells[1] if re.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?", cells[1]) else "")
+            rest = cells[2:] if " " in datum else cells[1:]
+            udal.append({"datum": datum, "text": rest[0] if rest else "", "miesto": rest[1] if len(rest) > 1 else ""})  # stĺpce: Stav, Stredisko
+    udal.sort(key=lambda u: _zorad(u["datum"]))
+    return _vysledok(udal)
+
+
+GLS_KODY = {
+    "51": "pripravuje_sa",
+    "86": "na_ceste",  # vyzdvihnutie od odosielateľa
+    "01": "na_ceste", "02": "na_ceste", "03": "na_ceste", "06": "na_ceste",
+    "04": "dorucuje_sa", "32": "dorucuje_sa",
+    "54": "na_vydajnom_mieste", "55": "na_vydajnom_mieste", "58": "na_vydajnom_mieste",  # 55 = doručené DO ParcelShopu
+    "05": "dorucene", "56": "dorucene",
+    "23": "vratene", "40": "vratene",
+}
+
+
+async def gls(session: aiohttp.ClientSession, cislo: str) -> dict:
+    async with session.get(
+        "https://online.gls-slovakia.sk/tt_page.php",
+        params={"tt_value": cislo, "lng": "sk"},
+        headers={"User-Agent": UA},
+        timeout=TIMEOUT,
+    ) as r:
+        r.raise_for_status()
+        t = await r.text(errors="replace")
+    riadky = []
+    for kus in t.split('<tr class="colored_')[1:]:
+        m = re.match(r'\d"><td[^>]*>([^<]*)</td><td[^>]*>([^<]*)</td><td[^>]*>([^<]*)</td>(.*)', kus, re.S)
+        if m:
+            riadky.append(m.groups())
+    if not riadky:
+        return {"stav": "chyba", "stav_text": "Zásielka sa nenašla"}
+    udal = []
+    for datum, udalost, depo, info in riadky:
+        kod, _, popis = udalost.strip().partition("-")
+        depo = re.sub(r"^\d+\s*", "", depo.strip())
+        udal.append({"datum": datum.strip(), "text": html.unescape(popis.strip() or udalost.strip()),
+                     "miesto": "" if depo == "Slovakia" else depo, "_kod": kod.strip(), "_info": info})
+    udal.sort(key=lambda u: _zorad(u["datum"]))
+    posl = udal[-1]
+    stav = GLS_KODY.get(posl["_kod"]) or klasifikuj(posl["text"]) or "na_ceste"
+    text = {"54": "Uložená v GLS boxe", "55": "Uložená v GLS ParcelShope", "58": "Uložená v GLS ParcelShope", "04": "Kuriér ju vezie"}.get(posl["_kod"], posl["text"])
+    miesto, gps = posl["miesto"], None
+    info = posl["_info"]
+    g = re.search(r"maps\.google\.com/\?q=([\d.\-]+),([\d.\-]+)", info)
+    if g:
+        bunky = [_txt(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", info, re.S)]
+        hodn = {bunky[i].rstrip(":"): bunky[i + 1] for i in range(len(bunky) - 1)}
+        ulica, psc, mesto = hodn.get("Ulica, číslo domu", ""), hodn.get("PSČ", ""), hodn.get("Mesto", "")
+        druh = "GLS box" if "LOCKER" in info.upper() else "GLS ParcelShop"
+        miesto = ", ".join(x for x in (f"{druh} {mesto}".strip(), ulica) if x)
+        gps = [float(g.group(1)), float(g.group(2))]
+    for u in udal:
+        u.pop("_kod", None); u.pop("_info", None)
+    return {
+        "stav": stav, "stav_text": text, "miesto": "" if stav == "dorucene" else miesto,
+        "gps": gps, "ulozene_do": None,
+        "udalosti": [{"datum": _zorad(u["datum"]), "text": u["text"], "miesto": u["miesto"]} for u in udal[-12:]],
+    }
+
+
 # ---------- DHL – oficiálne Shipment Tracking (Unified) API, kľúč z developer.dhl.com ----------
 DHL_KLUC = ""          # nastavuje __init__ z možností integrácie
 DHL_CACHE: dict = {}   # cislo -> (čas, výsledok); free tarif = 250 dopytov/deň
@@ -467,7 +548,7 @@ async def chronopost(session: aiohttp.ClientSession, cislo: str) -> dict:
         return chronopost_xml(await r.text())
 
 
-FETCH = {"packeta": packeta, "posta": posta, "dhl": dhl, "chronopost": chronopost}
+FETCH = {"packeta": packeta, "posta": posta, "sps": sps, "gls": gls, "dhl": dhl, "chronopost": chronopost}
 
 
 # ---------- e-mail / SMS ----------
@@ -571,11 +652,24 @@ def packeta_delegovanie(text: str) -> dict | None:
     return {"cislo": "Z" + m.group(1), "heslo": m.group(2).upper(), "kod": m.group(3) or "", "odkaz": m.group(0).rstrip(".,)")}
 
 
+# kódy, ktoré nie sú na vyzdvihnutie: aktivácia appky, registrácia, overenie, prihlásenie, platba
+R_NIE_PIN = re.compile(r"\b(?:aktivacn|registracn|registraci|verifikacn|activation|verification|registration)\w*"
+                       r"|\b(?:kod|pin|heslo|code)\w*\s+(?:pre|na|k|for)\s+(?:\w+\s+)?(?:prihlas|platb|overen|login|payment)\w*")
+R_O_BALIKU = re.compile(r"zasielk|zasilk|balik|balic|vyzdvih|vyzvedn|doruc|kurier|objednavk|\bbox|parcel|package|shipment|pick-?up")
+
+
+def o_baliku(text: str) -> bool:
+    """Týka sa správa balíka? (SMS bez čísla zásielky aj bez mena dopravcu môže byť hocičo – banka, prihlásenie…)"""
+    return bool(napoveda_dopravcu(text) or R_O_BALIKU.search(_bez_diakritiky(text or "")))
+
+
 def pin_z_textu(text: str, vynechat=()) -> str:
     low = _bez_diakritiky(text or "")
     vynechat = {norm_cislo(c) for c in vynechat}
     for k in R_PIN_KLUC.finditer(low):
         if re.search(r"(zlav\w*|promo\w*|kupon\w*|discount|voucher\w*|darcek\w*|overovac\w*\s+kod\s+pre\s+prihlas)\s*$", low[max(0, k.start() - 25):k.start()]):
+            continue
+        if R_NIE_PIN.search(low[max(0, k.start() - 40): k.end() + 60]):
             continue
         okno = low[k.end(): k.end() + 60]
         for v in R_PIN_HODN.finditer(okno):
