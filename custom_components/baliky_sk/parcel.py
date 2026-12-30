@@ -23,6 +23,8 @@ STAVY = {
     "returning": ("vratene", "Vracia sa odosielateľovi"),
     "problem": ("na_ceste", "Dopravca hlási problém so zásielkou"),
 }
+# presnejší text, než dáva spoločný stav (raw_status integrácie)
+PODROBNE = {"AT_DELIVERY_CENTER": "V doručovacom depe DPD, čaká na rozvoz"}
 PORADIE = ["neznamy", "chyba", "pripravuje_sa", "na_ceste", "dorucuje_sa", "na_vydajnom_mieste", "dorucene"]
 
 
@@ -89,6 +91,8 @@ class ParcelZdroj:
         if b.get("prevzate") or b.get("vratka") or b.get("smer") == "odosielam":
             return False
         stav, text = STAVY[status]
+        podrobne = PODROBNE.get(str(z.get("raw_status") or "").upper(), "") if status == "in_transit" else ""
+        text = podrobne or text
         if status == "at_pickup_point":
             b["parcel_vydaj"] = True
         elif status == "delivered" and z.get("pickup") and not b.get("parcel_vydaj"):
@@ -107,9 +111,9 @@ class ParcelZdroj:
             if kon and stav == "dorucuje_sa" and (dt_util.as_local(kon) - zac).total_seconds() < 12 * 3600:
                 text = f"Doručenie {zac:%H:%M}–{dt_util.as_local(kon):%H:%M}"
         dozadu = stav in PORADIE and b.get("stav") in PORADIE and PORADIE.index(stav) < PORADIE.index(b["stav"])
-        if not dozadu and (stav != b.get("stav") or (text != b.get("stav_text") and stav == "dorucuje_sa")):
-            if b["dopravca"] == "chronopost" and dopravca == "dpd":  # novší stav z DPD neprepíš starším z Chronopostu
-                b["dpd"] = {"stav": stav, "text": text, "cas": dt_util.now().strftime("%Y-%m-%dT%H:%M:%S")}
+        if not dozadu and (stav != b.get("stav") or (text != b.get("stav_text") and (stav == "dorucuje_sa" or podrobne))):
+            if b["dopravca"] == "chronopost" and dopravca == "dpd":  # na Slovensku doručuje DPD – jeho stav má pred Chronopostom prednosť
+                b["dpd"] = {"stav": stav, "text": text, "cas": dt_util.now().strftime("%Y-%m-%dT%H:%M:%S"), "prednost": True}
             if status == "delivered" and stav == "dorucene" and z.get("delivered_at"):
                 b["dorucene_kedy"] = str(z["delivered_at"])
             m._nastav_stav(b, stav, text)  # noqa: SLF001

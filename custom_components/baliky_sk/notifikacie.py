@@ -157,8 +157,8 @@ class Notifikacie:
         if d["akcia"] == "potvrdene":
             await self._zmaz(tag)
         elif d["akcia"] == "pripomienka" and "peniaze" in self.druhy:
-            await self.posli(self.prijemcovia(d["majitel"]), "💶 Prišli peniaze za vratku?",
-                             f"{d['nazov']}{' → ' + d['od'] if d['od'] else ''} – odovzdané pred {d['dni']} dňami. Ak peniaze ešte neprišli, ozvi sa e-shopu.",
+            await self.posli(self.prijemcovia(d["majitel"]), "💶 Prišli peniaze za zrušenú objednávku?" if d.get("zrusene") else "💶 Prišli peniaze za vratku?",
+                             f"{d['nazov']}{' → ' + d['od'] if d['od'] else ''} – {'zrušené' if d.get('zrusene') else 'odovzdané'} pred {d['dni']} dňami{' (' + d['suma'] + ' €)' if d.get('suma') else ''}. Ak peniaze ešte neprišli, ozvi sa e-shopu.",
                              tag, actions=lambda ja: [{"action": f"{AKCIA}|PENIAZE|{d['cislo']}|{ja}", "title": "✅ Peniaze prišli"}])
 
     async def _reklamacia(self, event: Event) -> None:

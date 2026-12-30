@@ -16,7 +16,7 @@ from homeassistant.helpers.event import async_track_time_change, async_track_tim
 
 from . import dopravcovia as dop
 from .const import (
-    DOMAIN, INE, O_PARCEL, O_UPOZORNENIA_TEL, O_ZDIELANIE, PLATFORMS, SIGNAL, SPOLOCNY, STATIKA, STAVY, VERZIA,
+    DOMAIN, DOPRAVCOVIA, INE, O_PARCEL, O_UPOZORNENIA_TEL, O_ZDIELANIE, PLATFORMS, SIGNAL, SPOLOCNY, STATIKA, STAVY, VERZIA,
 )
 from .http import KodView, NahratView, ObrazokView
 from .manazer import REKLAMACIA_VYSLEDKY, Manazer
@@ -24,7 +24,7 @@ from .notifikacie import Notifikacie
 from .parcel import ParcelZdroj
 
 INTERVAL = timedelta(minutes=20)
-SLUZBY = ("pridat", "upravit", "zaukolovat", "prevzate", "odstranit", "historia", "aktualizovat", "spracuj_text",
+SLUZBY = ("nauc", "pravidlo_zmazat", "stornovat", "pridat", "upravit", "zaukolovat", "prevzate", "odstranit", "historia", "aktualizovat", "spracuj_text",
           "peniaze_vratene", "reklamacia_vybavena", "emaily", "email_znova")
 
 
@@ -146,6 +146,9 @@ def _sluzby(hass: HomeAssistant, m: Manazer) -> None:
         v = await m.spracuj_text(call.data["text"], "ručne", None, potvrdit=call.data["potvrdit"])
         return {"vysledok": v or []}
 
+    async def stornovat(call: ServiceCall):
+        m.stornovat(call.data["cislo"], call.data["zaplatena"], call.data["lehota"], call.data["suma"])
+
     async def peniaze(call: ServiceCall):
         m.potvrdit_peniaze(call.data["cislo"], m.osoba_id(call.data["kto"]), call.data["vratene"])
 
@@ -153,7 +156,14 @@ def _sluzby(hass: HomeAssistant, m: Manazer) -> None:
         m.reklamacia_vybavit(call.data["cislo"], call.data["vysledok"], m.osoba_id(call.data["kto"]), call.data["vybavena"])
 
     async def emaily(call: ServiceCall):
-        return {"emaily": m.emaily, "entry_id": m.imap_entry()}
+        return {"emaily": m.emaily, "entry_id": m.imap_entry(), "pravidla": m.pravidla}
+
+    async def nauc(call: ServiceCall):
+        d = dict(call.data)
+        return await m.nauc_email(d.pop("entry_id") or m.imap_entry(), d.pop("uid"), **d)
+
+    async def pravidlo_zmazat(call: ServiceCall):
+        m.zmaz_pravidlo(call.data["id"])
 
     async def email_znova(call: ServiceCall):
         return await m.email_znova(call.data["entry_id"] or m.imap_entry(), call.data["uid"])
@@ -178,8 +188,12 @@ def _sluzby(hass: HomeAssistant, m: Manazer) -> None:
         vol.Optional("smer"): vol.Any("", None, vol.In(["prijimam", "odosielam"])),
         vol.Optional("pripomienky"): vol.Any(None, vol.In(["predvolene", "denne", "pracovne", "pred_lehotou", "vypnute"])),
         **{vol.Optional(k): vol.Any(None, cv.boolean) for k in ("vratka", "peniaze", "reklamacia")},
+        vol.Optional("peniaze_lehota"): vol.Any(None, vol.All(vol.Coerce(int), vol.Range(min=1, max=365))), vol.Optional("suma"): vol.Any(None, txt),
     })
     reg("zaukolovat", zaukolovat, {vol.Required("cislo"): txt, vol.Optional("kto", default=""): txt, vol.Optional("od_koho", default=""): txt})
+    reg("stornovat", stornovat, {
+        vol.Required("cislo"): txt, vol.Optional("zaplatena", default=False): cv.boolean,
+        vol.Optional("lehota", default=14): vol.All(vol.Coerce(int), vol.Range(min=1, max=365)), vol.Optional("suma", default=""): txt})
     reg("prevzate", prevzate, {vol.Required("cislo"): txt})
     reg("odstranit", odstranit, {vol.Required("cislo"): txt})
     reg("historia", historia, {vol.Required("cislo"): txt, vol.Required("akcia"): vol.In(["archivovat", "obnovit", "zmazat"])})
@@ -190,4 +204,9 @@ def _sluzby(hass: HomeAssistant, m: Manazer) -> None:
         vol.Required("cislo"): txt, vol.Optional("vysledok", default=""): vol.Any("", vol.In(list(REKLAMACIA_VYSLEDKY))),
         vol.Optional("kto", default=""): txt, vol.Optional("vybavena", default=True): cv.boolean})
     reg("emaily", emaily, {}, SupportsResponse.ONLY)
+    reg("nauc", nauc, {
+        vol.Required("uid"): txt, vol.Optional("entry_id", default=""): txt, vol.Optional("ignorovat", default=False): cv.boolean,
+        vol.Optional("stav", default=""): vol.Any("", vol.In(list(STAVY))), vol.Optional("dopravca", default=""): vol.Any("", vol.In(list(DOPRAVCOVIA))),
+        **{vol.Optional(k, default=""): txt for k in ("cislo", "pin", "miesto", "nazov")}}, SupportsResponse.ONLY)
+    reg("pravidlo_zmazat", pravidlo_zmazat, {vol.Required("id"): txt})
     reg("email_znova", email_znova, {vol.Required("uid"): txt, vol.Optional("entry_id", default=""): txt}, SupportsResponse.ONLY)

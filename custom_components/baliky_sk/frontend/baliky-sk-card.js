@@ -34,7 +34,7 @@ const appka = (b) => {
 };
 const DOPRAVCA = { auto: "Automaticky", packeta: "Packeta", posta: "Slovenská pošta", sps: "SPS", dpd: "DPD", gls: "GLS", dhl: "DHL", chronopost: "Chronopost", alza: "Alza (objednávka)", ine: "Iný" };
 const PRIPOM = { predvolene: "Predvolené (podľa nastavenia)", pracovne: "Každý pracovný deň", denne: "Každý deň", pred_lehotou: "3–0 dní pred koncom lehoty", vypnute: "Vypnuté" };
-const FARBA = { odniest: "249,115,22", na_vydajnom_mieste: "34,197,94", dorucuje_sa: "245,158,11", na_ceste: "14,165,233", pripravuje_sa: "148,163,184", neznamy: "148,163,184", chyba: "239,68,68", vratene: "239,68,68", dorucene: "100,116,139" };
+const FARBA = { odniest: "249,115,22", na_vydajnom_mieste: "34,197,94", dorucuje_sa: "245,158,11", na_ceste: "14,165,233", pripravuje_sa: "148,163,184", neznamy: "148,163,184", chyba: "239,68,68", vratene: "239,68,68", dorucene: "100,116,139", zrusene: "100,116,139" };
 // natívny skener appky Home Assistant (Android/iOS) – neopúšťa appku, takže ju systém nezavrie
 const DET_FMT = { qr_code: "QR_CODE", code_128: "CODE_128", ean_13: "EAN_13", ean_8: "EAN_8", upc_a: "UPC_A", upc_e: "UPC_E", code_39: "CODE_39",
   code_93: "CODE_93", itf: "ITF", codabar: "CODABAR", data_matrix: "DATA_MATRIX", aztec: "AZTEC", pdf417: "PDF_417" };
@@ -138,19 +138,19 @@ class BalikyCard extends HTMLElement {
   _pill(txt, rgb) { return `<span class="pill" style="background:rgba(${rgb},.18);color:rgb(${rgb})">${esc(txt)}</span>`; }
 
   _riadokPeniaze(b) {
-    const dni = b.peniaze_dni ?? 0, neskoro = dni >= 14;
+    const dni = b.peniaze_dni ?? 0, neskoro = dni >= (b.peniaze_lehota || 14);
     const kto = VYZDV.includes(b.majitel) ? [b.majitel] : VYZDV;
     const tagy = b.majitel && b.majitel != "spolocny" ? this._pill(b.majitel_meno, os(b.majitel)[1]) : "";
-    const det = [b.od ? "→ " + b.od : "", "odovzdané " + datum(b.prevzate_kedy)].filter((x) => x).map(esc).join(" · ");
-    const sled = b.stav != "odniest" && (b.posledne || []).length;
-    const kde = sled ? [`📦 ${b.stav == "dorucene" ? "Doručené do e-shopu" : b.stav_nazov}`, b.stav_text && b.stav_text != b.stav_nazov ? b.stav_text : "", b.miesto].filter((x) => x).map(esc).join(" · ") : "";
+    const det = [b.od ? "→ " + b.od : "", (b.zrusene ? "zrušené " : "odovzdané ") + datum(b.prevzate_kedy), b.suma ? b.suma + " €" : ""].filter((x) => x).map(esc).join(" · ");
+    const sled = !b.zrusene && b.stav != "odniest" && (b.posledne || []).length;
+    const kde = sled ? [`📦 ${b.stav == "dorucene" ? "Doručené do e-shopu" : b.stav_nazov}`, b.stav_text && b.stav_text != b.stav_nazov ? b.stav_text : "", b.miesto].filter((x) => x).map(esc).join(" · ") : b.zrusene && b.stav_text != "Objednávka zrušená" ? esc(b.stav_text) : "";
     const otv = this._open.has(b.cislo);
     let h = `<div class="bal ${this._edit == b.cislo ? "aktivny" : ""}">
       <div class="hlava" data-act="detail" data-c="${esc(b.cislo)}">
         <ha-icon icon="mdi:cash-refund" style="color:rgb(${neskoro ? "239,68,68" : "22,163,74"})"></ha-icon>
         <div class="txt"><div class="nazov">${tagy}${esc(b.nazov)}</div><div class="det">${det}</div>${kde ? `<div class="det" style="opacity:.9">${kde}</div>` : ""}</div>
         <div class="stav"><div style="color:rgb(${neskoro ? "239,68,68" : "22,163,74"})">Čaká na peniaze</div>
-          <div class="leh ${neskoro ? "hot" : ""}">${dni == 0 ? "odovzdané dnes" : dni + (dni == 1 ? " deň" : dni < 5 ? " dni" : " dní")}${neskoro ? " – ozvi sa e-shopu" : ""}</div></div>
+          <div class="leh ${neskoro ? "hot" : ""}">${dni == 0 ? (b.zrusene ? "zrušené dnes" : "odovzdané dnes") : dni + (dni == 1 ? " deň" : dni < 5 ? " dni" : " dní")}${neskoro ? " – ozvi sa e-shopu" : ` · pripomeniem po ${b.peniaze_lehota || 14} d`}</div></div>
       </div>
       <div class="akcie">
         <button class="ab" data-act="upravit" data-c="${esc(b.cislo)}" title="Upraviť"><ha-icon icon="mdi:pencil"></ha-icon><span>Upraviť</span></button>
@@ -245,7 +245,9 @@ class BalikyCard extends HTMLElement {
     h += `<button class="ab ok" data-act="prevzate" data-c="${esc(b.cislo)}" title="${b.reklamacia ? "Predajca reklamáciu prevzal – začne bežať 30-dňová lehota" : odosl ? "Vybavené" : "Prevzaté"}"><ha-icon icon="mdi:check-bold"></ha-icon><span>${b.reklamacia ? "Odovzdané predajcovi" : b.vratka ? "Odovzdané" : odosl ? "Hotovo" : "Prevzaté"}</span></button>`;
     if (b.link) h += `<a class="ab" href="${esc(b.link)}" target="_blank" rel="noopener" title="Sledovať"><ha-icon icon="mdi:open-in-new"></ha-icon><span>Sledovať</span></a>`;
     h += appka(b);
+    if (!odosl && !b.vratka) h += `<button class="ab" data-act="storno" data-c="${esc(b.cislo)}" title="Zrušiť objednávku"><ha-icon icon="mdi:cancel"></ha-icon><span>Zrušiť objednávku</span></button>`;
     h += `</div>`;
+    if (this._edit == "storno:" + b.cislo) h += this._stornoPanel();
     if (otv && (b.posledne || []).length) {
       h += `<div class="hist">${b.posledne.slice().reverse().map((u) => `<div><b>${esc(String(u.datum).slice(0, 16).replace("T", " "))}</b> ${esc(u.text)}${u.miesto ? ` · ${esc(u.miesto)}` : ""}</div>`).join("")}
         <div class="pr">🔔 ${esc(PRIPOM[b.pripomienky] || "")}${b.pripomienky == "predvolene" ? "" : ""}${b.pripomenut_dnes ? " · dnes pripomeniem" : ""}</div></div>`;
@@ -259,6 +261,27 @@ class BalikyCard extends HTMLElement {
     return `<div class="chips">${moznosti.map(([k, t, rgb]) => `<button class="chip ${hodn == k ? "on" : ""}" style="${hodn == k ? `background:rgb(${rgb});color:#fff` : ""}" data-act="chip" data-f="${pole}" data-v="${k}">${esc(t)}</button>`).join("")}</div>`;
   }
 
+  _penPolia() {
+    const f = this._form, p = (k, t, typ, ph) => `<label><span>${t}</span><input type="${typ}" ${typ == "number" ? 'min="1" max="365" inputmode="numeric"' : 'inputmode="decimal"'} data-f="${k}" value="${esc(f[k] ?? "")}" placeholder="${ph}"></label>`;
+    return `<div class="dva">${p("peniaze_lehota", "Pripomenúť po (dní)", "number", "14")}${p("suma", "Suma v € (nepovinné)", "text", "")}</div>`;
+  }
+
+  _stornoPanel() {
+    const f = this._form, maz = f.sposob == "vymazat";
+    return `<div class="form">
+      <div class="ft">Zrušiť objednávku</div>
+      ${this._chips("sposob", [["storno", "Stornovať", "234,88,12"], ["vymazat", "Úplne vymazať", "239,68,68"]], f.sposob)}
+      ${maz ? `<div class="info">Balík zmizne aj s PINom a obrázkom, v histórii neostane.</div>` : `<div class="fl">Bola už zaplatená?</div>
+      ${this._chips("platba", [["", "Nie", "100,116,139"], ["1", "Áno, sledovať vrátenie peňazí", "22,163,74"]], f.platba)}
+      ${f.platba == "1" ? this._penPolia() + `<div class="info">Ostane v Odoslaných ako „Čaká na vrátenie peňazí“, kým nepotvrdíš, že prišli. Potom sa pripomína každé 3 dni.</div>` : `<div class="info">Presunie sa do histórie ako zrušená.</div>`}`}
+      <div class="fb">
+        <button class="btn ${maz ? "zmazat" : "ulozit"}" data-act="stornuj" ${this._busy ? "disabled" : ""}><ha-icon icon="${maz ? "mdi:delete" : "mdi:cancel"}"></ha-icon>${maz ? "Vymazať" : "Stornovať"}</button>
+        <button class="btn" data-act="zrusit"><ha-icon icon="mdi:close"></ha-icon>Späť</button>
+      </div>
+      ${this._chyba ? `<div class="err">${esc(this._chyba)}</div>` : ""}
+    </div>`;
+  }
+
   _formular(novy) {
     const f = this._form;
     const inp = (pole, label, typ = "text", ph = "", sken = false) => `<label><span>${label}</span>${sken ? `<div class="sk-r">` : ""}<input type="${typ}" data-f="${pole}" value="${esc(f[pole] || "")}" placeholder="${esc(ph)}">${sken ? `<button class="skb" data-act="skenovat" data-f="${pole}" title="Naskenovať kód"><ha-icon icon="mdi:barcode-scan"></ha-icon></button></div>` : ""}</label>`;
@@ -270,7 +293,8 @@ class BalikyCard extends HTMLElement {
       ${f.smer == "odosielam" ? this._chips("vratka", [["", "📦 Bežná zásielka", "168,85,247"], ["1", "↩️ Vratka do e-shopu", "249,115,22"], ["r", "🛠️ Reklamácia", "234,88,12"]], f.vratka) : ""}
       ${f.smer == "odosielam" && f.vratka == "r" ? `<div class="info">Reklamácia sa sleduje u dopravcu. Keď ju predajca prevezme, ostane v Odoslaných ako „Čaká na vybavenie“ s 30-dňovou zákonnou lehotou – od 25. dňa príde pripomienka. Vybavenie potvrdíš tlačidlom (opravené / vymenené / peniaze / zamietnutá).</div>${inp("rma", "Číslo reklamácie / RMA (nepovinné)", "text", "napr. 12345")}` : ""}
       ${vr ? `<div class="fl">Vrátenie peňazí</div>${this._chips("peniaze", [["", "Nesledovať", "100,116,139"], ["1", "💶 Sledovať vrátenie peňazí", "22,163,74"]], f.peniaze)}` : ""}
-      ${vr && f.peniaze == "1" ? `<div class="info">Po „Odovzdané“ ostane vratka v Odoslaných, kým niekto nepotvrdí, že peniaze prišli. Ak nie do 14 dní, príde notifikácia (potom každé 3 dni).</div>` : ""}
+      ${(vr && f.peniaze == "1") || f.zrusene ? this._penPolia() : ""}
+      ${vr && f.peniaze == "1" ? `<div class="info">Po „Odovzdané“ ostane vratka v Odoslaných, kým niekto nepotvrdí, že peniaze prišli. Ak nie v nastavenej lehote, príde notifikácia (potom každé 3 dni).</div>` : ""}
       ${vr ? `<div class="info">Vratka sa nesleduje – ukáže sa hore medzi balíkmi, kým ju neodnesieš. Stačí kód/PIN alebo screenshot QR.</div>` : ""}
       ${inp("cislo", vr ? "Číslo vratky (nepovinné)" : "Číslo zásielky", "text", vr ? "" : "napr. Z1234567890, EB…SK", true)}
       ${this._skenInfo ? `<div class="info sken">${esc(this._skenInfo)}</div>` : ""}
@@ -324,9 +348,9 @@ class BalikyCard extends HTMLElement {
       if (m != mes) { mes = m; out += `<div class="hm">${esc(m)}</div>`; }
       const det = [b.dopravca, b.cislo.startsWith("M") ? "" : b.cislo, b.od, b.miesto].filter((x) => x).map(esc).join(" · ");
       out += `<div class="bal"><div class="hlava">
-          <ha-icon icon="${b.smer == "odosielam" ? "mdi:package-up" : "mdi:package-check"}" style="color:rgb(100,116,139)"></ha-icon>
+          <ha-icon icon="${b.zrusene ? "mdi:cancel" : b.smer == "odosielam" ? "mdi:package-up" : "mdi:package-check"}" style="color:rgb(100,116,139)"></ha-icon>
           <div class="txt"><div class="nazov">${b.majitel && b.majitel != "spolocny" ? this._pill(b.majitel_meno, os(b.majitel)[1]) : ""}${esc(b.nazov)}</div><div class="det">${det}</div></div>
-          <div class="stav"><div>${datum(d)}${(b.prevzate_kedy || "").length > 15 ? " " + esc(b.prevzate_kedy.slice(11, 16)) : ""}</div><div class="leh">${b.peniaze_vratene ? `💶 Peniaze vrátené ${datum(b.peniaze_vratene)}${b.peniaze_potvrdil && OSOBY[b.peniaze_potvrdil] ? " · " + esc(OSOBY[b.peniaze_potvrdil][0]) : ""}` : b.caka_peniaze ? "💶 Čaká na peniaze" : b.kedy_od_dopravcu ? (b.smer == "odosielam" ? "📬 Doručené adresátovi" : "Doručené") : esc(b.stav_nazov || "")}</div></div></div>
+          <div class="stav"><div>${datum(d)}${(b.prevzate_kedy || "").length > 15 ? " " + esc(b.prevzate_kedy.slice(11, 16)) : ""}</div><div class="leh">${b.peniaze_vratene ? `💶 Peniaze vrátené ${datum(b.peniaze_vratene)}${b.peniaze_potvrdil && OSOBY[b.peniaze_potvrdil] ? " · " + esc(OSOBY[b.peniaze_potvrdil][0]) : ""}` : b.caka_peniaze ? "💶 Čaká na peniaze" : b.zrusene ? "Zrušené" : b.kedy_od_dopravcu ? (b.smer == "odosielam" ? "📬 Doručené adresátovi" : "Doručené") : esc(b.stav_nazov || "")}</div></div></div>
         <div class="akcie">
           <button class="ab" data-act="hobnovit" data-c="${esc(b.cislo)}"><ha-icon icon="mdi:undo"></ha-icon><span>Vrátiť do zoznamu</span></button>
           ${b.link ? `<a class="ab" href="${esc(b.link)}" target="_blank" rel="noopener"><ha-icon icon="mdi:open-in-new"></ha-icon><span>Sledovať</span></a>` : ""}
@@ -619,7 +643,7 @@ class BalikyCard extends HTMLElement {
       this._edit = b.cislo;
       this._form = { cislo: b.cislo.startsWith("M") ? "" : b.cislo, nazov: b.nazov == b.cislo ? "" : b.nazov, dopravca: b.dopravca_kod || "ine",
         pin: b.pin || "", miesto: b.miesto_rucne || "", ulozene_do: String(b.ulozene_do || "").slice(0, 10), pripomienky: b.pripomienky || "predvolene",
-        majitel: b.majitel || "spolocny", vyzdvihne: b.vyzdvihne || "", smer: b.smer || "prijimam", vratka: b.vratka ? "1" : b.reklamacia ? "r" : "", rma: b.rma || "", peniaze: b.peniaze ? "1" : "", od: b.od || "", kam: b.kam || "", adresa: b.adresa || "" };
+        majitel: b.majitel || "spolocny", vyzdvihne: b.vyzdvihne || "", smer: b.smer || "prijimam", vratka: b.vratka ? "1" : b.reklamacia ? "r" : "", rma: b.rma || "", peniaze: b.peniaze ? "1" : "", od: b.od || "", kam: b.kam || "", adresa: b.adresa || "", zrusene: !!b.zrusene, peniaze_lehota: String(b.peniaze_lehota || 14), suma: b.suma || "" };
       this._obrPovodny = b.obrazok || "";
       this._povodny = { ...this._form };
     }
@@ -668,6 +692,18 @@ class BalikyCard extends HTMLElement {
       if (act == "detail") { this._open.has(c) ? this._open.delete(c) : this._open.add(c); if (!this._edit) this._render(); }
       else if (act == "novy") this._otvorFormular(null);
       else if (act == "upravit") { if (this._edit == c) { this._edit = null; this._render(); } else this._otvorFormular(b); }
+      else if (act == "storno") {
+        if (this._edit == "storno:" + c) this._edit = null;
+        else { this._chyba = ""; this._edit = "storno:" + c; this._form = { sposob: "storno", platba: "", peniaze_lehota: "14", suma: "" }; }
+        this._render();
+      }
+      else if (act == "stornuj") {
+        const f = this._form, cis = this._edit.slice(7);
+        const dni = Math.min(365, Math.max(1, parseInt(f.peniaze_lehota) || 14));
+        if (f.sposob == "vymazat") { if (!confirm("Naozaj úplne vymazať túto objednávku?")) return; await this._volaj("odstranit", { cislo: cis }); }
+        else await this._volaj("stornovat", { cislo: cis, zaplatena: f.platba == "1", lehota: dni, suma: f.platba == "1" ? (f.suma || "").replace("€", "").trim() : "" });
+        this._edit = null; this._kluc = null; this._render();
+      }
       else if (act == "zrusit") { this._edit = null; this._render(); }
       else if (act == "chip") {
         this._form[el.dataset.f] = el.dataset.v;
@@ -718,6 +754,7 @@ class BalikyCard extends HTMLElement {
           if (f.ulozene_do) extra.ulozene_do = f.ulozene_do;
           if (f.pripomienky && f.pripomienky != "predvolene") extra.pripomienky = f.pripomienky;
           if (f.kam && f.smer != "odosielam") extra.kam = f.kam;
+          if (vr && f.peniaze == "1") { if (parseInt(f.peniaze_lehota) > 0) extra.peniaze_lehota = Math.min(365, parseInt(f.peniaze_lehota)); if (f.suma) extra.suma = f.suma; }
           if (Object.keys(extra).length) await this._volaj("upravit", { cislo: nb.cislo, ...extra });
           if (f.vyzdvihne && (f.smer != "odosielam" || vr)) await this._volaj("zaukolovat", { cislo: nb.cislo, kto: f.vyzdvihne, od_koho: (this._hass.user && this._hass.user.name) || "" });
         }
@@ -727,6 +764,10 @@ class BalikyCard extends HTMLElement {
         const vr = f.smer == "odosielam" && f.vratka == "1";
         if (vr != (p.vratka == "1")) d.vratka = vr;
         if (vr && (f.peniaze == "1") != (p.peniaze == "1")) d.peniaze = f.peniaze == "1";
+        if ((vr && f.peniaze == "1") || f.zrusene) {
+          if (f.peniaze_lehota != p.peniaze_lehota && parseInt(f.peniaze_lehota) > 0) d.peniaze_lehota = Math.min(365, parseInt(f.peniaze_lehota));
+          if ((f.suma || "") != (p.suma || "")) d.suma = f.suma || "";
+        }
         const rk = f.smer == "odosielam" && f.vratka == "r";
         if (rk != (p.vratka == "r")) d.reklamacia = rk;
         if (rk && (f.rma || "") != (p.rma || "")) d.rma = f.rma || "";

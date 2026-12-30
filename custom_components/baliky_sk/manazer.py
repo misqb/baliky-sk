@@ -18,6 +18,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import dopravcovia as dop
+from . import ucenie
 from .const import (
     DOMAIN, DOPRAVCOVIA, EVENT_NOVY, EVENT_PENIAZE, EVENT_REKLAMACIA, EVENT_TEXT, EVENT_ULOHA, EVENT_ZDIELANY_TEXT,
     EVENT_ZMENA, INE, O_DENNIK, O_DHL, O_DOPRAVCOVIA, O_IMAP, O_MAPA, O_MIESTA, O_OSOBY, O_PRIPOMIENKY, PREDVOLENE,
@@ -70,6 +71,8 @@ class Manazer:
         self.adresy = {k: (x.get("adresa") or "").strip() for k, x in self.miesta_dor.items()}  # kam -> adresa
         self.store_emaily = Store(hass, 1, f"{DOMAIN}.emaily")
         self.emaily: list[dict] = []  # denník prijatých e-mailov (najnovšie prvé)
+        self.pravidla: list[dict] = []  # čo používateľ naučil (ucenie.py)
+        self.spolocne: list[dict] = []  # pravidlá dodané s integráciou
 
     # ---------- ľudia a miesta z nastavení ----------
     def meno(self, osoba: str) -> str:
@@ -130,7 +133,7 @@ class Manazer:
     async def uloz_hned(self) -> None:
         """Pred vypnutím / znovunačítaním integrácie – nečakaj na odložené uloženie."""
         await self.store.async_save({"baliky": self.baliky, "geo": self.geo, "archiv": self.archiv})
-        await self.store_emaily.async_save({"emaily": self.emaily})
+        await self.store_emaily.async_save(self._emaily_data())
 
     # ---------- operácie ----------
     async def pridat(self, cislo, nazov="", dopravca="auto", od="", ocakavane=None, miesto="", zdroj="ručne", smer="prijimam", majitel=SPOLOCNY, pin="", vratka=False, peniaze=False, reklamacia=False, rma=""):
@@ -151,6 +154,7 @@ class Manazer:
                     b[k] = str(v)
             if b.get("prevzate") and zdroj == "ručne":
                 b["prevzate"] = False
+                self._zrus_storno(b)
             if zdroj == "ručne" and smer in ("prijimam", "odosielam"):
                 b["smer"] = smer
             if zdroj == "ručne" and self.je_osoba(majitel):
@@ -228,7 +232,7 @@ class Manazer:
         if vratka is not None and bool(vratka) != bool(b.get("vratka")):
             self._nastav_vratku(b, bool(vratka))
         if peniaze is not None:
-            b["peniaze"] = bool(peniaze) and bool(b.get("vratka"))
+            b["peniaze"] = bool(peniaze) and bool(b.get("vratka") or b.get("zrusene"))
         reklamacia = kw.pop("reklamacia", None)
         if reklamacia is not None:
             b["reklamacia"] = bool(reklamacia) and not b.get("vratka")
@@ -269,6 +273,9 @@ class Manazer:
             elif k == "kam":
                 if v == "" or v == INE or v in self.miesta_dor:
                     b["kam"] = v
+            elif k == "peniaze_lehota":
+                b["peniaze_lehota"] = int(v)
+                b.pop("peniaze_notif", None)
             elif k == "adresa":
                 b["adresa"] = str(v).strip()
                 if b["adresa"] and not kw.get("kam"):
@@ -357,8 +364,33 @@ class Manazer:
             b["prevzate"] = hodnota
             if hodnota:
                 b["vyzdvihne"] = ""
+            else:
+                self._zrus_storno(b)
             b["prevzate_kedy"] = dt_util.now().isoformat(timespec="seconds") if hodnota else ""
             self.uloz()
+
+    def stornovat(self, cislo, zaplatena=False, lehota=None, suma=""):
+        """Objednávka zrušená. Zaplatená ostane medzi odoslanými, kým sa nepotvrdí vrátenie peňazí; nezaplatená ide do histórie."""
+        b = self.baliky.get(dop.norm_cislo(cislo))
+        if not b:
+            raise ServiceValidationError(f"Balík {cislo} neexistuje")
+        if not b.get("zrusene"):
+            b["pred_zrusenim"] = [b.get("stav"), b.get("stav_text", "")]
+        ted = dt_util.now().isoformat(timespec="seconds")
+        b.update(stav="zrusene", stav_text="Objednávka zrušená", zrusene=ted, zmena=ted, prevzate=True, prevzate_kedy=ted, vyzdvihne="",
+                 pin="", peniaze=bool(zaplatena), peniaze_vratene="", peniaze_lehota=int(lehota or PENIAZE_PRVA_DNI), suma=str(suma or "").strip())
+        b.pop("peniaze_notif", None)
+        if zaplatena:
+            self.uloz()
+        else:
+            self.archivovat(b["cislo"])
+
+    @staticmethod
+    def _zrus_storno(b):
+        """Vrátenie zrušenej objednávky medzi aktívne."""
+        if b.pop("zrusene", None):
+            b["stav"], b["stav_text"] = b.pop("pred_zrusenim", None) or ("na_ceste", "")
+            b["peniaze"] = False
 
     def archivovat(self, cislo):
         b = self.baliky.pop(dop.norm_cislo(cislo), None)
@@ -381,6 +413,7 @@ class Manazer:
                 self.prevzate(c, False)
             return
         b.pop("archivovane", None)
+        self._zrus_storno(b)
         b["prevzate"] = False
         b["prevzate_kedy"] = ""
         self.baliky[b["cislo"]] = b
@@ -401,7 +434,7 @@ class Manazer:
     # ---------- vrátenie peňazí za vratku ----------
     @staticmethod
     def caka_peniaze(b) -> bool:
-        return bool(b.get("vratka") and b.get("peniaze") and b.get("prevzate") and not b.get("peniaze_vratene"))
+        return bool((b.get("vratka") or b.get("zrusene")) and b.get("peniaze") and b.get("prevzate") and not b.get("peniaze_vratene"))
 
     @staticmethod
     def peniaze_dni(b):
@@ -433,7 +466,7 @@ class Manazer:
             if not self.caka_peniaze(b):
                 continue
             dni = self.peniaze_dni(b)
-            if dni is None or dni < PENIAZE_PRVA_DNI:
+            if dni is None or dni < int(b.get("peniaze_lehota") or PENIAZE_PRVA_DNI):
                 continue
             posl = dt_util.parse_datetime(b.get("peniaze_notif") or "")
             if posl and (dnes - dt_util.as_local(posl).date()).days < PENIAZE_OPAKOVAT_DNI:
@@ -527,6 +560,8 @@ class Manazer:
             "pin": b.get("pin", ""),
             "vratka": bool(b.get("vratka")),
             "peniaze": bool(b.get("peniaze")),
+            "zrusene": bool(b.get("zrusene")),
+            "suma": b.get("suma", ""),
             "reklamacia": bool(b.get("reklamacia")),
             "rma": b.get("rma", ""),
             "prevzate_kedy": b.get("prevzate_kedy", ""),
@@ -585,6 +620,8 @@ class Manazer:
         return self.pracovny_den(dnes)  # pracovne, alebo pred_lehotou bez známej lehoty
 
     def _nastav_stav(self, b, stav, text, tichy=False):
+        if b.get("zrusene"):
+            return
         pred = b.get("stav")
         b["stav"] = stav
         b["stav_text"] = text
@@ -655,8 +692,8 @@ class Manazer:
             # novší stav z appky DPD neprepíš starším z Chronopostu
             rad = ["neznamy", "pripravuje_sa", "na_ceste", "dorucuje_sa", "na_vydajnom_mieste", "dorucene"]
             skor = stav in rad and d["stav"] in rad and rad.index(stav) <= rad.index(d["stav"])
-            if skor and res["udalosti"][-1]["datum"] <= d["cas"]:
-                res["udalosti"] = [*res["udalosti"], {"datum": d["cas"], "text": d["text"], "miesto": "DPD"}]
+            if skor and (d.get("prednost") or res["udalosti"][-1]["datum"] <= d["cas"]):
+                res["udalosti"] = sorted([*res["udalosti"], {"datum": d["cas"], "text": d["text"], "miesto": "DPD"}], key=lambda x: x["datum"])
                 stav, res["stav_text"] = d["stav"], d["text"]
         if b.get("vratka") and (stav in ("chyba", "neznamy") or not res.get("udalosti")):
             return  # vratka ešte nepodaná – ostáva „odniesť“
@@ -671,8 +708,8 @@ class Manazer:
             b["udalosti"] = res["udalosti"]
             if not b.get("od") and res.get("od"):
                 b["od"] = res["od"]
-        if res.get("miesto"):
-            b["miesto"] = res["miesto"]
+        if res.get("miesto") or (b["dopravca"] == "chronopost" and stav in ("na_ceste", "dorucuje_sa")):
+            b["miesto"] = res.get("miesto") or ""
             if res.get("gps"):
                 self.geo[res["miesto"]] = [float(res["gps"][0]), float(res["gps"][1])]
         if res.get("partner"):
@@ -779,6 +816,43 @@ class Manazer:
                 return k, meno
         return "", meno
 
+    def _uzavrety(self, cislo) -> bool:
+        c = dop.norm_cislo(cislo)
+        return bool(self.baliky[c].get("zrusene")) if c in self.baliky else c in self.archiv
+
+    def _alza_zrusena(self, z) -> list[str]:
+        """E-mail Alzy o zrušení / vrátení platby → storno a sledovanie peňazí. Neznámu alebo už vyzdvihnutú objednávku nemení."""
+        c = z["cislo"]
+        b = self.baliky.get(c)
+        if not b and (a := self.archiv.get(c)) and a.get("zrusene") and z["druh"] == "peniaze" and not a.get("peniaze_vratene"):
+            b = self.baliky[c] = self.archiv.pop(c)  # storno bolo v histórii ako nezaplatené, ale peniaze sa vracajú
+            b.pop("archivovane", None)
+        if not b or z["ciastocne"] or b.get("vratka") or b.get("peniaze_vratene") or (b.get("prevzate") and not b.get("zrusene")):
+            return []
+        meno = b.get("nazov") or c
+        if z["druh"] == "zrusena":
+            if b.get("zrusene"):
+                return []
+            plati = z["zaplatena"] or bool(b.get("zaplatena_vopred"))
+            self.stornovat(c, plati, None, z["suma"])
+            return [f"❌ Objednávka {meno} je zrušená" + (" · čaká sa na vrátenie peňazí" if plati else "")]
+        den, n = dt_util.now().date(), z["dni"] or 3
+        while n > 0:
+            den += timedelta(days=1)
+            n -= den.weekday() < 5
+        text = "Alza odoslala peniaze" + (f", prídu do {z['dni']} prac. dní" if z["dni"] else "")
+        if b.get("zrusene"):  # lehota beží od odoslania peňazí
+            b["peniaze"] = True
+            b["prevzate_kedy"] = dt_util.now().isoformat(timespec="seconds")
+            b["suma"] = z["suma"] or b.get("suma", "")
+            b.pop("peniaze_notif", None)
+        else:
+            self.stornovat(c, True, None, z["suma"])
+        b["peniaze_lehota"] = (den - dt_util.now().date()).days + 1
+        b["stav_text"] = text
+        self.uloz()
+        return [f"💶 {meno} – zrušená, {text}" + (f" ({z['suma']} €)" if z["suma"] else "")]
+
     async def _najdi_v_texte(self, text):
         """Čísla zásielok v texte + už sledované čísla; objednávku (Alza) zlúči s novým číslom zásielky."""
         partneri = {b["partner"]: c for c, b in self.baliky.items() if b.get("partner")}  # DPD číslo Chronopost zásielky → ten istý balík
@@ -787,7 +861,7 @@ class Manazer:
         for c in list(self.baliky):  # už sledované čísla spomenuté v texte
             if len(c) >= 8 and c in cisty and c not in dict(najdene):
                 najdene.append((c, self.baliky[c]["dopravca"]))
-        objednavky = [c for c, d in najdene if d == "alza" and c in self.baliky]
+        objednavky = [c for c, d in najdene if d == "alza" and c in self.baliky and not self.baliky[c].get("zrusene")]
         nove = [(c, d) for c, d in najdene if c not in self.baliky and d != "alza"]
         if len(objednavky) == 1 and len(nove) == 1:
             obj, (trk, dopravca) = objednavky[0], nove[0]
@@ -800,12 +874,30 @@ class Manazer:
             await self.aktualizuj_jeden(trk)
         return najdene
 
-    async def spracuj_text(self, text, zdroj, device_id=None, potvrdit=True, nazov="", od=""):
+    async def spracuj_text(self, text, zdroj, device_id=None, potvrdit=True, nazov="", od="", naucene=None):
         """Vytiahne z textu (SMS/e-mail) čísla zásielok a PIN. Vráti zhrnutie a pošle udalosť baliky_sk_text."""
         text = str(text or "")
         osoba, zariadenie = self._osoba_zariadenia(device_id)
+        if zr := dop.alza_zrusenie(text):  # skôr než sa z textu spraví „odoslaná“ objednávka
+            sprava = self._alza_zrusena(zr)
+            _LOGGER.info("Balíky – Alza %s %s: %s", zr["druh"], zr["cislo"], sprava or "bez zmeny")
+            if sprava and potvrdit:
+                self.hass.bus.async_fire(EVENT_TEXT, {"zdroj": zdroj, "device_id": device_id or "", "osoba": osoba, "zariadenie": zariadenie,
+                                                "sprava": "\n".join(sprava), "cisla": [zr["cislo"]]})
+            return sprava or (["Zrušená objednávka alebo vrátená platba – nesledujem ju."] if zdroj in ("zdieľané", "vložené") else None)
+        nau = naucene or {}
         najdene = await self._najdi_v_texte(text)
         alza = dop.alza_objednavka(text)
+        if nau.get("cislo"):  # číslo podľa naučeného pravidla má prednosť pred všetkým, čo sa v texte našlo
+            c = dop.norm_cislo(nau["cislo"])
+            najdene, alza = [(c, nau.get("dopravca") or (self.baliky[c]["dopravca"] if c in self.baliky else dop.detekuj(c)))], None
+        # zrušené a balíky z histórie neoživuj neskorším e-mailom („objednávka stornovaná“, „peniaze odoslané“…)
+        hotove = [c for c in [x[0] for x in najdene] + ([alza["cislo"]] if alza else []) if self._uzavrety(c)]
+        if hotove:
+            najdene = [x for x in najdene if x[0] not in hotove]
+            alza = None if alza and alza["cislo"] in hotove else alza
+            if not najdene and not alza:
+                return ["Balík je zrušený alebo v histórii – nič nemením."] if zdroj in ("zdieľané", "vložené") else None
         alza_pin = ""
         if alza and alza["nazov"] and (not nazov or re.search(r"objedn", nazov, re.I)):
             nazov = alza["nazov"]
@@ -817,6 +909,8 @@ class Manazer:
                 await self.pridat(c, nazov=alza["nazov"] or f"Alza {c}", dopravca="alza", od="Alza.sk", zdroj=zdroj,
                                   ocakavane=alza["ocakavane"] or None, majitel=osoba or SPOLOCNY)
             b = self.baliky[c]
+            if re.search(r"platbu\s+sme\s+.{0,20}prijali", dop._bez_diakritiky(text)):
+                b["zaplatena_vopred"] = True
             if alza["ocakavane"]:
                 b["ocakavane"] = alza["ocakavane"]
             if alza.get("miesto"):
@@ -866,6 +960,7 @@ class Manazer:
                                  + (f" · 📍 {pred['miesto']}" if pred["miesto"] else "")
                                  + (f" · ⏳ do {pred['ulozene_do']}" if pred["ulozene_do"] else "")]
         pin = dop.pin_z_textu(text, [c for c, _ in najdene]) if not pred else ""
+        pin = nau.get("pin") or pin
         deleg = dop.packeta_delegovanie(text)
         if deleg and len(najdene) == 1 and dop.norm_cislo(najdene[0][0]) == dop.norm_cislo(deleg["cislo"]):
             pin = deleg["kod"] or pin  # kód na klávesnicu Z-BOXu (pri výdajnom mieste nie je – stačí heslo)
@@ -883,7 +978,7 @@ class Manazer:
             expir = d.isoformat()
         ocak = datum if datum_typ == "dorucenie" else ""
         adresa = dop.adresa_z_textu(text)
-        zs = dop.stav_z_textu(text)
+        zs = (nau["stav"], STAVY[nau["stav"]]) if nau.get("stav") in STAVY else dop.stav_z_textu(text)
         napoveda = dop.napoveda_dopravcu(text)
         vysledok, cisla = list(vysledok_alza), ([alza["cislo"]] if alza else [dop.norm_cislo(pred["cislo"])]) if vysledok_alza else []
         if not od and len(najdene) == 1:  # SMS / zdieľaný text: „Odosielateľ: …“ (aj GLS tabuľka)
@@ -898,6 +993,8 @@ class Manazer:
             elif pin and len(najdene) == 1:
                 await self.upravit(cislo, pin=pin)
             b = self.baliky[cislo]
+            if not nove and nazov and len(najdene) == 1 and b.get("nazov", "") in ("", b.get("od", "")):
+                b["nazov"] = nazov  # doteraz len meno odosielateľa (balík z integrácie DPD) → produkt z e-mailu
             if deleg:
                 b["heslo"], b["odkaz"] = deleg["heslo"], deleg["odkaz"]
                 self.uloz()
@@ -906,7 +1003,7 @@ class Manazer:
             if ocak and len(najdene) == 1 and b.get("stav") != "dorucene":
                 b["ocakavane"] = ocak
             zmena_stavu = len(najdene) == 1 and self._stav_z_oznamenia(b, zs)
-            mv = dop.miesto_vydaja(text) if len(najdene) == 1 else ""
+            mv = (nau.get("miesto") or dop.miesto_vydaja(text)) if len(najdene) == 1 else ""
             if mv and not b.get("miesto_rucne"):
                 b["miesto"] = mv
             if adresa and len(najdene) == 1:
@@ -999,6 +1096,8 @@ class Manazer:
 
     def _alza_bez_cisla(self, text: str) -> str:
         """Upozornenie appky Alza bez čísla objednávky → číslo jedinej aktívnej Alza objednávky, ktorej stav sa posunie."""
+        if dop.alza_zrusenie(text):
+            return ""  # bez čísla nevieme, ktorá objednávka – počkaj na e-mail
         res = dop.alza_objednavka(text + " objednávka č. 0000000000")
         if not res or res["stav_text"] == "Objednávka prijatá":
             return ""  # reklama / neznámy text – nič nemeniť
@@ -1061,8 +1160,47 @@ class Manazer:
     # ---------- e-mail ----------
     EMAILY_MAX = 200
 
+    def _emaily_data(self) -> dict:
+        return {"emaily": self.emaily, "pravidla": self.pravidla}
+
+    async def nauc_email(self, entry_id: str, uid: str, ignorovat=False, stav="", dopravca="", **hodnoty) -> dict:
+        """Naučí sa z príkladu a e-mail hneď spracuje znova."""
+        r = await self._imap_fetch(entry_id, uid)
+        if not r:
+            return {"ok": False, "chyba": "E-mail sa v schránke nenašiel."}
+        text, predmet = str(r.get("text", "")), str(r.get("subject", ""))
+        od = ucenie.odosielatel(str(r.get("sender", "")), text)
+        if not od:
+            return {"ok": False, "chyba": "V e-maile sa nedá zistiť odosielateľ."}
+        naucene, nenajdene = [], []
+        if ignorovat or stav:
+            ucenie.pridaj(self.pravidla, {"id": secrets.token_hex(4), "od": od, "pole": "ignoruj" if ignorovat else "stav",
+                                          "predmet": ucenie.vzor_predmetu(predmet), **({} if ignorovat else {"stav": stav})})
+            naucene.append("ignoruj" if ignorovat else "stav")
+        if not ignorovat:
+            for pole in ucenie.POLIA:
+                if not (h := str(hodnoty.get(pole) or "").strip()):
+                    continue
+                if p := ucenie.nauc(od, pole, h, text, dopravca if dopravca in DOPRAVCOVIA else ""):
+                    ucenie.pridaj(self.pravidla, p)
+                    naucene.append(pole)
+                else:
+                    nenajdene.append(pole)
+        if not naucene:
+            return {"ok": False, "chyba": "Z týchto údajov sa nedalo nič naučiť. Skopíruj ich presne tak, ako sú v e-maile.", "nenajdene": nenajdene}
+        self.store_emaily.async_delay_save(self._emaily_data, 2)
+        v = await self.email_znova(entry_id, uid)
+        return {"ok": True, "od": od, "naucene": naucene, "nenajdene": nenajdene, "vysledok": v.get("vysledok") or []}
+
+    def zmaz_pravidlo(self, ident: str) -> None:
+        self.pravidla = [p for p in self.pravidla if p["id"] != ident]
+        self.store_emaily.async_delay_save(self._emaily_data, 2)
+
     async def nacitaj_emaily(self):
-        self.emaily = (await self.store_emaily.async_load() or {}).get("emaily", [])
+        d = await self.store_emaily.async_load() or {}
+        self.emaily = d.get("emaily", [])
+        self.pravidla = d.get("pravidla", [])
+        self.spolocne = await self.hass.async_add_executor_job(ucenie.spolocne)
 
     def _zapis_email(self, d: dict, vysledok, poznamka: str = "") -> None:
         if not self.moznosti[O_DENNIK]:
@@ -1081,7 +1219,7 @@ class Manazer:
         self.emaily.insert(0, zaznam)
         self.emaily.sort(key=lambda e: e.get("datum") or e.get("prijate") or "", reverse=True)
         del self.emaily[self.EMAILY_MAX:]
-        self.store_emaily.async_delay_save(lambda: {"emaily": self.emaily}, 2)
+        self.store_emaily.async_delay_save(self._emaily_data, 2)
 
     def imap_entry(self) -> str:
         """Schránka zvolená v nastaveniach (config entry integrácie IMAP); prázdne = e-maily sa nespracúvajú."""
@@ -1124,8 +1262,13 @@ class Manazer:
             predmet = produkt
         elif dop.vseobecny_predmet(predmet):
             predmet = eshop or ""
+        nau = ucenie.pouzi([*self.pravidla, *self.spolocne], ucenie.odosielatel(str(d.get("sender", "")), str(d.get("text", ""))), str(d.get("subject", "")), str(d.get("text", "")))
+        if nau.get("ignoruj"):
+            self._zapis_email(d, [], "ignorované podľa naučeného pravidla")
+            return []
+        predmet = nau.get("nazov") or predmet
         try:
-            vysledok = await self.spracuj_text(text, "e-mail", None, potvrdit=False, nazov=predmet, od=od)
+            vysledok = await self.spracuj_text(text, "e-mail", None, potvrdit=False, nazov=predmet, od=od, naucene=nau)
         except Exception as err:  # noqa: BLE001
             self._zapis_email(d, [], f"chyba spracovania: {err}"[:200])
             raise

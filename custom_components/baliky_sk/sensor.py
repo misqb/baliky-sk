@@ -72,6 +72,7 @@ IKONY = {
     "vratene": "mdi:package-variant-minus",
     "dorucene": "mdi:package-check",
     "odniest": "mdi:keyboard-return",
+    "zrusene": "mdi:cancel",
 }
 
 
@@ -114,6 +115,9 @@ def zoznam(m):
             "vratka": bool(b.get("vratka")),
             "peniaze": bool(b.get("peniaze")),
             "caka_peniaze": m.caka_peniaze(b),
+            "zrusene": bool(b.get("zrusene")),
+            "suma": b.get("suma", ""),
+            "peniaze_lehota": int(b.get("peniaze_lehota") or 14),
             "reklamacia": bool(b.get("reklamacia")),
             "rma": b.get("rma", ""),
             "caka_reklamacia": m.caka_reklamacia(b),
@@ -291,6 +295,7 @@ class HistoriaSensor(_Base):
                 "pridane": b.get("pridane", ""), "prevzate_kedy": kedy_dorucene(b) or b.get("prevzate_kedy") or b.get("zmena", ""),
                 "kedy_od_dopravcu": bool(kedy_dorucene(b)),
                 "vratka": bool(b.get("vratka")), "peniaze": bool(b.get("peniaze")),
+                "zrusene": bool(b.get("zrusene")), "suma": b.get("suma", ""),
                 "peniaze_vratene": b.get("peniaze_vratene", ""), "peniaze_potvrdil": b.get("peniaze_potvrdil", ""),
                 "reklamacia": bool(b.get("reklamacia")), "rma": b.get("rma", ""),
                 "reklamacia_vybavena": b.get("reklamacia_vybavena", ""), "reklamacia_vysledok": b.get("reklamacia_vysledok", ""),

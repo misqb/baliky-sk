@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "baliky_sk"
-VERZIA = "0.4.0"
+VERZIA = "0.5.0"
 PLATFORMS = ["sensor", "todo", "geo_location"]
 SIGNAL = f"{DOMAIN}_update"
 STATIKA = f"/{DOMAIN}_static"
@@ -24,6 +24,7 @@ STAVY = {
     "odniest": "Treba odniesť",
     "dorucene": "Doručené",
     "vratene": "Vracia sa",
+    "zrusene": "Zrušené",
     "chyba": "Nenájdené",
 }
 DOPRAVCOVIA = {

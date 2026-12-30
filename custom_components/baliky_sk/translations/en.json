@@ -337,6 +337,14 @@
         "adresa": {
           "name": "Address",
           "description": "Address"
+        },
+        "peniaze_lehota": {
+          "name": "Refund reminder after (days)",
+          "description": "When to remind you if the refund has not arrived."
+        },
+        "suma": {
+          "name": "Amount",
+          "description": "Amount to be refunded."
         }
       }
     },
@@ -472,6 +480,80 @@
         "entry_id": {
           "name": "IMAP entry ID",
           "description": "IMAP entry ID"
+        }
+      }
+    },
+    "stornovat": {
+      "name": "Cancel order",
+      "description": "Marks the order as cancelled. A paid one is tracked until the refund arrives, an unpaid one goes to history.",
+      "fields": {
+        "cislo": {
+          "name": "Number",
+          "description": "Shipment or order number."
+        },
+        "zaplatena": {
+          "name": "Already paid",
+          "description": "Track the refund."
+        },
+        "lehota": {
+          "name": "Refund reminder after (days)",
+          "description": "When to remind you if the refund has not arrived."
+        },
+        "suma": {
+          "name": "Amount",
+          "description": "Amount to be refunded."
+        }
+      }
+    },
+    "nauc": {
+      "name": "Learn from an e-mail",
+      "description": "Remembers where the correct values are in this sender's e-mails and processes the e-mail again.",
+      "fields": {
+        "uid": {
+          "name": "E-mail UID",
+          "description": "E-mail UID"
+        },
+        "entry_id": {
+          "name": "IMAP entry ID",
+          "description": "IMAP entry ID"
+        },
+        "ignorovat": {
+          "name": "Ignore",
+          "description": "Do not process such e-mails (same sender and subject)."
+        },
+        "cislo": {
+          "name": "Parcel number",
+          "description": "Exactly as in the e-mail."
+        },
+        "dopravca": {
+          "name": "Carrier",
+          "description": "For example packeta, posta, dpd, ine."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "Exactly as in the e-mail."
+        },
+        "miesto": {
+          "name": "Pickup point",
+          "description": "Exactly as in the e-mail."
+        },
+        "nazov": {
+          "name": "Name",
+          "description": "Exactly as in the e-mail."
+        },
+        "stav": {
+          "name": "Status",
+          "description": "What an e-mail with this subject means."
+        }
+      }
+    },
+    "pravidlo_zmazat": {
+      "name": "Delete a learned rule",
+      "description": "Forgets one rule.",
+      "fields": {
+        "id": {
+          "name": "Rule ID",
+          "description": "From the E-mail log action."
         }
       }
     }

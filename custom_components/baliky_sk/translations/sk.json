@@ -337,6 +337,14 @@
         "adresa": {
           "name": "Adresa",
           "description": "Adresa"
+        },
+        "peniaze_lehota": {
+          "name": "Pripomenúť peniaze po (dní)",
+          "description": "O koľko dní pripomenúť, ak peniaze neprišli."
+        },
+        "suma": {
+          "name": "Suma",
+          "description": "Suma, ktorá sa má vrátiť."
         }
       }
     },
@@ -472,6 +480,80 @@
         "entry_id": {
           "name": "ID schránky IMAP",
           "description": "ID schránky IMAP"
+        }
+      }
+    },
+    "stornovat": {
+      "name": "Zrušiť objednávku",
+      "description": "Označí objednávku ako zrušenú. Pri zaplatenej sleduje vrátenie peňazí, nezaplatenú presunie do histórie.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        },
+        "zaplatena": {
+          "name": "Bola zaplatená",
+          "description": "Sledovať vrátenie peňazí."
+        },
+        "lehota": {
+          "name": "Pripomenúť peniaze po (dní)",
+          "description": "O koľko dní pripomenúť, ak peniaze neprišli."
+        },
+        "suma": {
+          "name": "Suma",
+          "description": "Suma, ktorá sa má vrátiť."
+        }
+      }
+    },
+    "nauc": {
+      "name": "Naučiť z e-mailu",
+      "description": "Zapamätá si, kde sú v e-mailoch tohto odosielateľa správne údaje, a e-mail spracuje znova.",
+      "fields": {
+        "uid": {
+          "name": "UID e-mailu",
+          "description": "UID e-mailu"
+        },
+        "entry_id": {
+          "name": "ID schránky IMAP",
+          "description": "ID schránky IMAP"
+        },
+        "ignorovat": {
+          "name": "Ignorovať",
+          "description": "Také e-maily (rovnaký odosielateľ a predmet) nespracúvať."
+        },
+        "cislo": {
+          "name": "Číslo zásielky",
+          "description": "Presne ako v e-maile."
+        },
+        "dopravca": {
+          "name": "Dopravca",
+          "description": "Napríklad packeta, posta, dpd, ine."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "Presne ako v e-maile."
+        },
+        "miesto": {
+          "name": "Výdajné miesto",
+          "description": "Presne ako v e-maile."
+        },
+        "nazov": {
+          "name": "Názov",
+          "description": "Presne ako v e-maile."
+        },
+        "stav": {
+          "name": "Stav",
+          "description": "Čo znamená e-mail s týmto predmetom."
+        }
+      }
+    },
+    "pravidlo_zmazat": {
+      "name": "Zmazať naučené pravidlo",
+      "description": "Zabudne jedno pravidlo.",
+      "fields": {
+        "id": {
+          "name": "ID pravidla",
+          "description": "Z akcie Denník e-mailov."
         }
       }
     }

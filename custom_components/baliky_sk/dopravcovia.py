@@ -521,7 +521,7 @@ def chronopost_xml(xml: str) -> dict:
     for e in koren.iter("events"):
         stav, sk = chronopost_stav(h(e, "eventLabel"))
         m = re.sub(r"\s*CHRONOPOST\s*", " ", h(e, "officeLabel"), flags=re.I).strip()
-        if m.lower() == "web services":
+        if m.lower() in ("web services", "networks"):  # systém, nie miesto
             m = ""
         for i in e.iter("infoCompList"):
             if h(i, "name").lower() == "partner number":
@@ -866,6 +866,34 @@ def stav_z_textu(text: str) -> tuple[str, str] | None:
 
 R_ALZA_OBJ = re.compile(r"(?:objednavk\w*|\bobj\.)\s*(?:c\.\s*|cislo\s+)?\**\s*(\d{9,11})\b")
 ALZA_NIE = re.compile(r"carrier|logo|produkt|banner|^<3$|odvoz|doprava|zlava|zľava|montaz|montáž|instalac|inštalác|poistenie|zaruk|záruk|obal|darcek|darček", re.I)
+
+
+R_ALZA_PENIAZE = re.compile(r"odoslali\s+vase\s+peniaze|vratili\s+(?:sme\s+)?(?:vam\s+)?peniaze\s+za\s+objednavk|vratenie\s+vasej\s+platby")
+R_ALZA_ZRUSENA = re.compile(r"objednavk\w*(?:\s+c\.)?[^.\n]{0,40}?\b(?:bola|sme|je)\s+(?:\w+\s+)?(?:zrusen[aeou]|stornovan[aeou]|zrusili|stornovali)\b"
+                            r"|\b(?:zrusili|stornovali)\s+sme\s+(?:vam\s+)?(?:vasu\s+)?objednavk|\b(?:zrusenie|storno)\s+(?:vasej\s+)?objednavky|\bobjednavka\s+(?:zrusena|stornovana)\b")
+
+
+def alza_zrusenie(text: str) -> dict | None:
+    """Alza: zrušená objednávka alebo vrátená platba. druh = zrusena | peniaze; suma „13,17“; dni = pracovné dni do pripísania."""
+    low = _bez_diakritiky(text or "")
+    if "alza" not in low:
+        return None
+    hlava = low[:2500]
+    if R_ALZA_PENIAZE.search(hlava):
+        druh = "peniaze"
+    elif (z := R_ALZA_ZRUSENA.search(hlava)) and not re.search(r"\bbude|\bak\b|polozk|\bcast", hlava[max(0, z.start() - 60): z.end() + 20]):
+        druh = "zrusena"
+    else:
+        return None
+    m = R_ALZA_OBJ.search(low)
+    sumy = {}
+    for k in ("povodna", "vratena"):
+        s = re.search(k + r"\s+platba.{0,120}?suma\s*:?\s*\**\s*(\d[\d\s]*(?:[.,]\d{1,2})?)\s*(?:eur|€)", low, re.S)
+        sumy[k] = re.sub(r"\s", "", s.group(1)).replace(".", ",") if s else ""
+    d = re.search(r"do\s+(\d{1,2})\s+pracovn", low)
+    return {"cislo": m.group(1) if m else "", "druh": druh, "suma": sumy["vratena"], "dni": int(d.group(1)) if d else 0,
+            "ciastocne": bool(sumy["vratena"] and sumy["povodna"] and sumy["vratena"] != sumy["povodna"]),
+            "zaplatena": druh == "peniaze" or bool(re.search(r"vrati(?:me|li)\b.{0,40}(?:peniaz|platb|sum)|platb\w*\s+(?:vam\s+)?vrati", hlava, re.S))}
 
 
 def alza_objednavka(text: str) -> dict | None:

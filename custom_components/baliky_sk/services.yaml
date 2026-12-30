@@ -32,6 +32,8 @@ upravit:
     vratka: {selector: {boolean: {}}}
     peniaze: {selector: {boolean: {}}}
     reklamacia: {selector: {boolean: {}}}
+    peniaze_lehota: {selector: {number: {min: 1, max: 365}}}
+    suma: {selector: {text: {}}}
     rma: {selector: {text: {}}}
     kam: {selector: {text: {}}}
     adresa: {selector: {text: {}}}
@@ -73,3 +75,23 @@ email_znova:
   fields:
     uid: {required: true, selector: {text: {}}}
     entry_id: {selector: {text: {}}}
+stornovat:
+  fields:
+    cislo: {required: true, selector: {text: {}}}
+    zaplatena: {selector: {boolean: {}}}
+    lehota: {default: 14, selector: {number: {min: 1, max: 365}}}
+    suma: {selector: {text: {}}}
+nauc:
+  fields:
+    uid: {required: true, selector: {text: {}}}
+    entry_id: {selector: {text: {}}}
+    ignorovat: {selector: {boolean: {}}}
+    cislo: {selector: {text: {}}}
+    dopravca: {selector: {text: {}}}
+    pin: {selector: {text: {}}}
+    miesto: {selector: {text: {}}}
+    nazov: {selector: {text: {}}}
+    stav: {selector: {select: {options: [pripravuje_sa, na_ceste, dorucuje_sa, na_vydajnom_mieste, dorucene, vratene]}}}
+pravidlo_zmazat:
+  fields:
+    id: {required: true, selector: {text: {}}}
