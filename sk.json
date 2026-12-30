@@ -1,0 +1,561 @@
+{
+  "title": "Balíky SK",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kto dostáva balíky?",
+        "description": "Začni sebou. Ďalších ľudí, miesta doručenia, e-mail a notifikácie nastavíš potom cez Nastaviť.",
+        "data": {
+          "meno": "Meno",
+          "farba": "Farba",
+          "telefony": "Telefóny s appkou Home Assistant",
+          "vyzdvihuje": "Vyzdvihuje balíky"
+        },
+        "data_description": {
+          "telefony": "Sem chodia notifikácie. Text zdieľaný z týchto telefónov sa priradí tejto osobe.",
+          "vyzdvihuje": "Ponúkne sa pri otázke, kto balík vyzdvihne, a dostáva správy o spoločných balíkoch. Pri deťoch vypni."
+        }
+      },
+      "dopravcovia": {
+        "title": "Dopravcovia",
+        "data": {
+          "dopravcovia": "Sťahovať stav od dopravcov",
+          "dhl_api_kluc": "DHL API kľúč (len pre DHL)",
+          "parcel_integracie": "Stav DPD z doplnkovej integrácie"
+        },
+        "data_description": {
+          "dopravcovia": "DPD a Alza v zozname nie sú, ich stav sa dopĺňa z e-mailov, SMS a upozornení ich appiek. DHL má oficiálne API, Chronopost verejnú službu. Ostatní sa čítajú z ich webového sledovania, ktoré nie je určené pre automaty: môže prestať fungovať a zapínaš ich na vlastné uváženie. Weby GLS a SPS automatické čítanie výslovne odmietajú (robots.txt), preto sa čítajú najviac raz za hodinu. Vypnutý dopravca sa dá stále evidovať ručne a dopĺňať z e-mailov a SMS.",
+          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz. Kľúč nesúvisí s DPD.",
+          "parcel_integracie": "Nepovinné. DPD sa inak dopĺňa len z e-mailov, SMS a appky myDPD. Integrácia ha-dpd (ha-parcel-integrations) sa inštaluje zvlášť a prihlasuješ sa v nej svojím účtom myDPD. Žiadny kľúč tu netreba. Balíky SK z nej len čítajú stav a pridajú z nej nové zásielky."
+        }
+      }
+    },
+    "error": {
+      "prazdne": "Vyplň názov.",
+      "existuje": "Taký názov už existuje."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavenia balíkov",
+        "menu_options": {
+          "osoba_nova": "Pridať človeka",
+          "osoba_vyber": "Upraviť alebo odstrániť človeka",
+          "miesto_nove": "Pridať miesto doručenia",
+          "miesto_vyber": "Upraviť alebo odstrániť miesto",
+          "dopravcovia": "Dopravcovia",
+          "zdroje": "E-mail, SMS a mapa",
+          "notifikacie": "Notifikácie a pripomienky",
+          "historia": "História"
+        }
+      },
+      "osoba_nova": {
+        "title": "Nový človek",
+        "data": {
+          "meno": "Meno",
+          "farba": "Farba",
+          "telefony": "Telefóny s appkou Home Assistant",
+          "vyzdvihuje": "Vyzdvihuje balíky"
+        },
+        "data_description": {
+          "telefony": "Sem chodia notifikácie. Text zdieľaný z týchto telefónov sa priradí tejto osobe.",
+          "vyzdvihuje": "Ponúkne sa pri otázke, kto balík vyzdvihne, a dostáva správy o spoločných balíkoch. Pri deťoch vypni."
+        }
+      },
+      "osoba_vyber": {
+        "title": "Koho upraviť?",
+        "data": {
+          "vyber": "Vyber"
+        }
+      },
+      "osoba_uprava": {
+        "title": "Upraviť človeka",
+        "data": {
+          "meno": "Meno",
+          "farba": "Farba",
+          "telefony": "Telefóny s appkou Home Assistant",
+          "vyzdvihuje": "Vyzdvihuje balíky",
+          "odstranit": "Odstrániť"
+        },
+        "data_description": {
+          "telefony": "Sem chodia notifikácie. Text zdieľaný z týchto telefónov sa priradí tejto osobe.",
+          "vyzdvihuje": "Ponúkne sa pri otázke, kto balík vyzdvihne, a dostáva správy o spoločných balíkoch. Pri deťoch vypni."
+        }
+      },
+      "miesto_nove": {
+        "title": "Nové miesto doručenia",
+        "description": "Kam vám kuriéri nosia balíky, napríklad domov alebo do práce.",
+        "data": {
+          "nazov": "Názov",
+          "ikona": "Ikona (emoji alebo mdi:home)",
+          "farba": "Farba",
+          "adresa": "Adresa"
+        },
+        "data_description": {
+          "adresa": "Stačí ulica a číslo. Keď sa zhoduje s adresou v e-maile dopravcu, balík sa sem zaradí sám."
+        }
+      },
+      "miesto_vyber": {
+        "title": "Ktoré miesto upraviť?",
+        "data": {
+          "vyber": "Vyber"
+        }
+      },
+      "miesto_uprava": {
+        "title": "Upraviť miesto",
+        "data": {
+          "nazov": "Názov",
+          "ikona": "Ikona (emoji alebo mdi:home)",
+          "farba": "Farba",
+          "adresa": "Adresa",
+          "odstranit": "Odstrániť"
+        },
+        "data_description": {
+          "adresa": "Stačí ulica a číslo. Keď sa zhoduje s adresou v e-maile dopravcu, balík sa sem zaradí sám."
+        }
+      },
+      "dopravcovia": {
+        "title": "Dopravcovia",
+        "data": {
+          "dopravcovia": "Sťahovať stav od dopravcov",
+          "dhl_api_kluc": "DHL API kľúč (len pre DHL)",
+          "parcel_integracie": "Stav DPD z doplnkovej integrácie"
+        },
+        "data_description": {
+          "dopravcovia": "DPD a Alza v zozname nie sú, ich stav sa dopĺňa z e-mailov, SMS a upozornení ich appiek. DHL má oficiálne API, Chronopost verejnú službu. Ostatní sa čítajú z ich webového sledovania, ktoré nie je určené pre automaty: môže prestať fungovať a zapínaš ich na vlastné uváženie. Weby GLS a SPS automatické čítanie výslovne odmietajú (robots.txt), preto sa čítajú najviac raz za hodinu. Vypnutý dopravca sa dá stále evidovať ručne a dopĺňať z e-mailov a SMS.",
+          "dhl_api_kluc": "Zadarmo na developer.dhl.com → Shipment Tracking – Unified. Bez kľúča ostane pri DHL len odkaz. Kľúč nesúvisí s DPD.",
+          "parcel_integracie": "Nepovinné. DPD sa inak dopĺňa len z e-mailov, SMS a appky myDPD. Integrácia ha-dpd (ha-parcel-integrations) sa inštaluje zvlášť a prihlasuješ sa v nej svojím účtom myDPD. Žiadny kľúč tu netreba. Balíky SK z nej len čítajú stav a pridajú z nej nové zásielky."
+        }
+      },
+      "zdroje": {
+        "title": "E-mail, SMS a mapa",
+        "data": {
+          "imap_entry": "E-mailová schránka",
+          "dennik_emailov": "Viesť denník e-mailov",
+          "zdielanie": "Spracovať text zdieľaný z telefónu",
+          "upozornenia_telefonu": "Spracovať upozornenia telefónu (SMS, appky DPD a Alza)",
+          "mapa": "Zisťovať polohu výdajných miest"
+        },
+        "data_description": {
+          "imap_entry": "Vyber schránku z integrácie IMAP. Odporúčame samostatnú adresu, na ktorú si preposielaš len e-maily o balíkoch. Prázdne = e-maily sa nespracúvajú.",
+          "dennik_emailov": "Posledných 200 e-mailov (odosielateľ, predmet, krátka ukážka) uložených v tvojom Home Assistante.",
+          "upozornenia_telefonu": "Len Android: v appke Home Assistant zapni senzor „Last notification“ a povoľ prístup k oznámeniam. V nastaveniach senzora potom vyplň „Zoznam povolení“ (stačí appka Správy, myDPD a Alza), inak novšia appka neposiela nič a senzor ostane neznámy.",
+          "mapa": "Názov výdajného miesta sa odošle službe OpenStreetMap Nominatim."
+        }
+      },
+      "notifikacie": {
+        "title": "Notifikácie a pripomienky",
+        "data": {
+          "notifikacie": "O čom posielať notifikácie",
+          "notifikacie_cesta": "Čo otvoriť po ťuknutí",
+          "pripomienky": "Pripomínať vyzdvihnutie",
+          "pripomienka_cas": "Čas pripomienky"
+        },
+        "data_description": {
+          "notifikacie_cesta": "Cesta k dashboardu s kartou, napríklad /lovelace/baliky."
+        }
+      },
+      "historia": {
+        "title": "História",
+        "data": {
+          "archiv_hodiny": "Presunúť doručené a prevzaté do histórie po"
+        },
+        "data_description": {
+          "archiv_hodiny": "V hodinách: 24 = deň, 120 = 5 dní, 0 = hneď (do 20 minút). Vratky čakajúce na peniaze a otvorené reklamácie ostanú na karte vždy."
+        }
+      }
+    },
+    "error": {
+      "prazdne": "Vyplň názov.",
+      "existuje": "Taký názov už existuje."
+    }
+  },
+  "selector": {
+    "notif_druh": {
+      "options": {
+        "novy": "Nový balík",
+        "na_vydajnom_mieste": "Čaká na vyzdvihnutie",
+        "dorucuje_sa": "Kuriér ho vezie",
+        "dorucene": "Doručené",
+        "vratene": "Vracia sa",
+        "uloha": "Niekto ťa prosí o vyzdvihnutie",
+        "pripomienka": "Denná pripomienka",
+        "peniaze": "Peniaze za vratku neprišli",
+        "reklamacia": "Končí lehota reklamácie",
+        "text": "Čo sa našlo v zdieľanom texte alebo SMS"
+      }
+    },
+    "rezim": {
+      "options": {
+        "pracovne": "Každý pracovný deň",
+        "denne": "Každý deň",
+        "pred_lehotou": "Posledné 3 dni pred koncom lehoty",
+        "vypnute": "Nepripomínať"
+      }
+    }
+  },
+  "services": {
+    "pridat": {
+      "name": "Pridať balík",
+      "description": "Pridá balík; dopravcu rozpozná podľa čísla.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        },
+        "nazov": {
+          "name": "Názov",
+          "description": "Názov"
+        },
+        "dopravca": {
+          "name": "Dopravca",
+          "description": "Dopravca"
+        },
+        "od": {
+          "name": "Odosielateľ",
+          "description": "Odosielateľ"
+        },
+        "ocakavane": {
+          "name": "Očakávané doručenie",
+          "description": "Očakávané doručenie"
+        },
+        "miesto": {
+          "name": "Výdajné miesto",
+          "description": "Výdajné miesto"
+        },
+        "smer": {
+          "name": "Smer",
+          "description": "Smer"
+        },
+        "majitel": {
+          "name": "Čí je balík",
+          "description": "Meno z nastavení alebo Spoločný."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "PIN"
+        },
+        "vratka": {
+          "name": "Vratka",
+          "description": "Vratka"
+        },
+        "peniaze": {
+          "name": "Sledovať vrátenie peňazí",
+          "description": "Sledovať vrátenie peňazí"
+        },
+        "reklamacia": {
+          "name": "Reklamácia",
+          "description": "Reklamácia"
+        },
+        "rma": {
+          "name": "Číslo reklamácie",
+          "description": "Číslo reklamácie"
+        }
+      }
+    },
+    "upravit": {
+      "name": "Upraviť balík",
+      "description": "Zmení zadané údaje balíka.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        },
+        "nove_cislo": {
+          "name": "Nové číslo",
+          "description": "Nové číslo"
+        },
+        "nazov": {
+          "name": "Názov",
+          "description": "Názov"
+        },
+        "dopravca": {
+          "name": "Dopravca",
+          "description": "Dopravca"
+        },
+        "od": {
+          "name": "Odosielateľ",
+          "description": "Odosielateľ"
+        },
+        "ocakavane": {
+          "name": "Očakávané doručenie",
+          "description": "Očakávané doručenie"
+        },
+        "miesto": {
+          "name": "Výdajné miesto",
+          "description": "Výdajné miesto"
+        },
+        "stav": {
+          "name": "Stav",
+          "description": "Stav"
+        },
+        "smer": {
+          "name": "Smer",
+          "description": "Smer"
+        },
+        "majitel": {
+          "name": "Čí je balík",
+          "description": "Meno z nastavení alebo Spoločný."
+        },
+        "vyzdvihne": {
+          "name": "Kto vyzdvihne",
+          "description": "Meno z nastavení alebo nikto."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "PIN"
+        },
+        "ulozene_do": {
+          "name": "Uložené do",
+          "description": "Uložené do"
+        },
+        "pripomienky": {
+          "name": "Pripomienky",
+          "description": "Pripomienky"
+        },
+        "vratka": {
+          "name": "Vratka",
+          "description": "Vratka"
+        },
+        "peniaze": {
+          "name": "Sledovať vrátenie peňazí",
+          "description": "Sledovať vrátenie peňazí"
+        },
+        "reklamacia": {
+          "name": "Reklamácia",
+          "description": "Reklamácia"
+        },
+        "rma": {
+          "name": "Číslo reklamácie",
+          "description": "Číslo reklamácie"
+        },
+        "kam": {
+          "name": "Miesto doručenia",
+          "description": "Názov miesta z nastavení."
+        },
+        "adresa": {
+          "name": "Adresa",
+          "description": "Adresa"
+        },
+        "peniaze_lehota": {
+          "name": "Pripomenúť peniaze po (dní)",
+          "description": "O koľko dní pripomenúť, ak peniaze neprišli."
+        },
+        "suma": {
+          "name": "Suma",
+          "description": "Suma, ktorá sa má vrátiť."
+        }
+      }
+    },
+    "zaukolovat": {
+      "name": "Kto vyzdvihne",
+      "description": "Priradí vyzdvihnutie človeku a pošle mu notifikáciu.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        },
+        "kto": {
+          "name": "Kto",
+          "description": "Meno z nastavení."
+        },
+        "od_koho": {
+          "name": "Od koho",
+          "description": "Od koho"
+        }
+      }
+    },
+    "prevzate": {
+      "name": "Prevzaté",
+      "description": "Označí balík ako prevzatý.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        }
+      }
+    },
+    "odstranit": {
+      "name": "Odstrániť balík",
+      "description": "Zmaže balík bez uloženia do histórie.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        }
+      }
+    },
+    "historia": {
+      "name": "História",
+      "description": "Archivuje, obnoví alebo zmaže balík z histórie.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        },
+        "akcia": {
+          "name": "Akcia",
+          "description": "Akcia"
+        }
+      }
+    },
+    "aktualizovat": {
+      "name": "Aktualizovať",
+      "description": "Stiahne nový stav jedného alebo všetkých balíkov.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        }
+      }
+    },
+    "spracuj_text": {
+      "name": "Spracovať text",
+      "description": "Nájde v SMS alebo e-maile číslo zásielky, PIN a stav.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Text"
+        },
+        "potvrdit": {
+          "name": "Poslať udalosť s výsledkom",
+          "description": "Poslať udalosť s výsledkom"
+        }
+      }
+    },
+    "peniaze_vratene": {
+      "name": "Peniaze za vratku",
+      "description": "Potvrdí, že e-shop vrátil peniaze.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        },
+        "kto": {
+          "name": "Kto",
+          "description": "Meno z nastavení."
+        },
+        "vratene": {
+          "name": "Vrátené",
+          "description": "Vrátené"
+        }
+      }
+    },
+    "reklamacia_vybavena": {
+      "name": "Reklamácia vybavená",
+      "description": "Uzavrie reklamáciu.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        },
+        "vysledok": {
+          "name": "Výsledok",
+          "description": "Výsledok"
+        },
+        "kto": {
+          "name": "Kto",
+          "description": "Meno z nastavení."
+        },
+        "vybavena": {
+          "name": "Vybavená",
+          "description": "Vybavená"
+        }
+      }
+    },
+    "emaily": {
+      "name": "Denník e-mailov",
+      "description": "Vráti posledné e-maily a čo sa v nich našlo.",
+      "fields": {}
+    },
+    "email_znova": {
+      "name": "Spracovať e-mail znova",
+      "description": "Znova načíta e-mail zo schránky a spracuje ho.",
+      "fields": {
+        "uid": {
+          "name": "UID e-mailu",
+          "description": "UID e-mailu"
+        },
+        "entry_id": {
+          "name": "ID schránky IMAP",
+          "description": "ID schránky IMAP"
+        }
+      }
+    },
+    "stornovat": {
+      "name": "Zrušiť objednávku",
+      "description": "Označí objednávku ako zrušenú. Pri zaplatenej sleduje vrátenie peňazí, nezaplatenú presunie do histórie.",
+      "fields": {
+        "cislo": {
+          "name": "Číslo",
+          "description": "Číslo zásielky alebo objednávky."
+        },
+        "zaplatena": {
+          "name": "Bola zaplatená",
+          "description": "Sledovať vrátenie peňazí."
+        },
+        "lehota": {
+          "name": "Pripomenúť peniaze po (dní)",
+          "description": "O koľko dní pripomenúť, ak peniaze neprišli."
+        },
+        "suma": {
+          "name": "Suma",
+          "description": "Suma, ktorá sa má vrátiť."
+        }
+      }
+    },
+    "nauc": {
+      "name": "Naučiť z e-mailu",
+      "description": "Zapamätá si, kde sú v e-mailoch tohto odosielateľa správne údaje, a e-mail spracuje znova.",
+      "fields": {
+        "uid": {
+          "name": "UID e-mailu",
+          "description": "UID e-mailu"
+        },
+        "entry_id": {
+          "name": "ID schránky IMAP",
+          "description": "ID schránky IMAP"
+        },
+        "ignorovat": {
+          "name": "Ignorovať",
+          "description": "Také e-maily (rovnaký odosielateľ a predmet) nespracúvať."
+        },
+        "cislo": {
+          "name": "Číslo zásielky",
+          "description": "Presne ako v e-maile."
+        },
+        "dopravca": {
+          "name": "Dopravca",
+          "description": "Napríklad packeta, posta, dpd, ine."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "Presne ako v e-maile."
+        },
+        "miesto": {
+          "name": "Výdajné miesto",
+          "description": "Presne ako v e-maile."
+        },
+        "nazov": {
+          "name": "Názov",
+          "description": "Presne ako v e-maile."
+        },
+        "stav": {
+          "name": "Stav",
+          "description": "Čo znamená e-mail s týmto predmetom."
+        }
+      }
+    },
+    "pravidlo_zmazat": {
+      "name": "Zmazať naučené pravidlo",
+      "description": "Zabudne jedno pravidlo.",
+      "fields": {
+        "id": {
+          "name": "ID pravidla",
+          "description": "Z akcie Denník e-mailov."
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,13 @@
 # Zmeny
 
+## 0.5.0
+- **Učenie z e-mailov**: v karte e-mailov ukážeš správne číslo, PIN, miesto, názov alebo stav a nabudúce ich nájde sám. Nechcené e-maily sa dajú ignorovať. Pravidlo sa dá dobrovoľne zdieľať, schválené prídu všetkým v ďalšej verzii.
+- Návod na samostatnú schránku a automatické preposielanie z Gmailu.
+- **Zrušenie objednávky**: úplne vymazať, alebo stornovať. Pri zaplatenej sa sleduje vrátenie peňazí, s vlastnou lehotou a sumou. Neskorší e-mail od obchodu zrušenú objednávku neoživí.
+- E-mail z Alzy o zrušení alebo o vrátení platby objednávku sám stornuje a vyplní sumu aj lehotu.
+- Vlastná lehota pripomienky a suma aj pri vratkách.
+- Zahraničné zásielky, ktoré na Slovensku doručuje DPD: presnejší stav z ha-dpd.
+
 ## 0.4.0
 - Voliteľné sťahovanie stavu **GLS** a **SPS** (predvolene vypnuté, najviac raz za hodinu). Ich weby si automatické čítanie neželajú, zapínaš ho na vlastné uváženie.
 - Karta používa ikony namiesto emoji, takže funguje aj na kioskoch bez emoji fontu. Pri mieste doručenia sa dá zadať aj `mdi:home`.

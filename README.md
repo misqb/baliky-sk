@@ -14,16 +14,18 @@ Jeden balík je v Packete, druhý v AlzaBoxe a tretí vezie kuriér. PIN prišie
 - **Kód na jedno ťuknutie.** Kde sa dá skenovať, ukáže karta čiarový kód alebo QR. Inde, napríklad v AlzaBoxe, ukáže PIN veľkým písmom.
 - **PIN rovno na ploche telefónu.** [Widget](#widget-v-telefóne) ukáže, čo kde čaká, bez otvárania appky.
 - **Žiadne prepisovanie.** Číslo zásielky, PIN, miesto a lehotu si prečíta z e-mailu alebo SMS.
-- **Vratka nekončí odoslaním.** Po 14 dňoch sa pripomenie, či e-shop vrátil peniaze, a pripomína sa, kým to nepotvrdíš.
+- **Vratka nekončí odoslaním.** Po 14 dňoch (alebo po lehote, ktorú si určíš) sa pripomenie, či e-shop vrátil peniaze, a pripomína sa, kým to nepotvrdíš.
+- **Zrušená objednávka.** Vymažeš ju alebo stornuješ. Ak bola zaplatená, sleduje sa vrátenie peňazí s lehotou, ktorú si určíš.
 - **Reklamácia nezapadne.** Stráži 30-dňovú lehotu odo dňa, keď tovar dorazil k predajcovi.
 
 **Pre koho asi nie je:** ak ti príde balík raz za čas a stačí ti SMS, toto nepotrebuješ. Zmysel má tam, kde nakupujú viacerí, balíky chodia často alebo Home Assistant používate ako spoločnú appku pre domácnosť.
 
 ## Čo vie
 
-- **Dopravcovia:** Packeta, Slovenská pošta, SPS, DPD, GLS, DHL, Chronopost, objednávky z Alzy a čokoľvek iné zadané ručne. Nie u všetkých sa stav sťahuje sám, pozri [prehľad](#dopravcovia).
+- **Dopravcovia:** Packeta, Slovenská pošta, SPS, DPD, GLS, DHL, objednávky z Alzy a čokoľvek iné zadané ručne. Nie u všetkých sa stav sťahuje sám, pozri [prehľad](#dopravcovia).
 - **Ľudia a miesta podľa teba:** mená, farby, telefóny, domov, práca… Kto žije sám, nastaví len seba.
 - **Notifikácie s tlačidlami:** Prevzaté, Zadať PIN, poprosiť druhého o vyzdvihnutie, Navigovať. Čo nechceš, vypneš.
+- **Učenie:** keď e-mail rozpozná zle, ukážeš mu správne údaje a nabudúce ich nájde sám
 - **Karta** na dashboard, **mapa** výdajných miest a **história**
 - **Senzor pre widget** v telefóne, ďalšie senzory a udalosti pre vlastné automatizácie
 
@@ -60,7 +62,6 @@ Sprievodca sa opýta na prvého človeka a na dopravcov. Všetko ostatné je pod
 | Dopravca | Automatický stav | Poznámka |
 |---|---|---|
 | DHL | áno | oficiálne API, [kľúč zadarmo](https://developer.dhl.com) (Shipment Tracking – Unified) |
-| Chronopost | áno | verejná služba |
 | Packeta, Slovenská pošta, Lidl | voliteľne | čítajú sa z webového sledovania, predvolene **vypnuté** |
 | GLS, SPS | voliteľne | ich weby si automatické čítanie **neželajú** (`robots.txt`); predvolene **vypnuté**, čítajú sa najviac raz za hodinu. Bez zapnutia stav z e-mailov a SMS |
 | DPD | cez doplnkovú integráciu | pozri nižšie; bez nej stav z e-mailov, SMS a upozornení appky |
@@ -82,9 +83,28 @@ Nové zásielky z účtu sa pridajú samy a k ručne pridaným sa doplní stav. 
 
 ### E-maily
 
-1. Odporúčame samostatnú adresu, na ktorú si vo svojej schránke nastavíš preposielanie e-mailov od obchodov a dopravcov.
-2. Pridaj ju cez integráciu [IMAP](https://www.home-assistant.io/integrations/imap/) a v jej nastaveniach zapni v obsahu udalosti **text aj hlavičky** správy.
-3. V Balíkoch SK otvor **E-mail, SMS a mapa** a schránku vyber. Iné schránky integrácia nečíta.
+Najlepšie funguje **samostatná schránka len na balíky**, do ktorej sa e-maily preposielajú samy. Nemusíš na nič myslieť a integrácia nevidí tvoju súkromnú poštu.
+
+1. Založ si novú adresu, napríklad druhý Gmail.
+2. V hlavnom Gmaile otvor **Nastavenia → Zobraziť všetky nastavenia → Preposielanie a POP/IMAP**, pridaj novú adresu a potvrď ju kódom, ktorý na ňu príde.
+3. Do vyhľadávania v Gmaile vlož filter, uprav ho podľa obchodov, kde nakupuješ, a cez ikonu možností vyhľadávania zvoľ **Vytvoriť filter → Preposlať na**:
+
+   ```text
+   from:(packeta.sk OR posta.sk OR dpd.sk OR dpd.com OR gls-slovakia.sk OR sps-sro.sk OR dhl.com OR alza.sk OR allegro.sk OR allegro.com OR lidl-shop.sk)
+   ```
+
+4. Novú schránku pridaj do Home Assistanta cez integráciu [IMAP](https://www.home-assistant.io/integrations/imap/) (Gmail potrebuje heslo aplikácie) a v jej nastaveniach zapni v obsahu udalosti **text aj hlavičky** správy.
+5. V Balíkoch SK otvor **E-mail, SMS a mapa** a schránku vyber. Iné schránky integrácia nečíta.
+
+Ak samostatnú schránku nechceš, dá sa vybrať aj bežná. Prečítajú sa však všetky nové správy v priečinku, ktorý sleduje IMAP.
+
+### Keď e-mail rozpozná zle
+
+Na dashboard pridaj kartu `custom:baliky-sk-emaily-card`, ťukni na e-mail a zvoľ **Naučiť**. Skopíruj z textu správne číslo, PIN, miesto alebo názov, prípadne povedz, čo e-mail s takým predmetom znamená. Integrácia si zapamätá, kde ich u toho odosielateľa hľadať, a e-mail hneď spracuje znova. Reklamu a iné zbytočné e-maily môžeš dať **ignorovať**.
+
+Učí sa z príkladov priamo v tvojom Home Assistante, bez AI a bez internetu. Ak obchod e-mail zmení, ukáž mu ho znova.
+
+**Pomôž ostatným:** pri naučenom pravidle ťukni na zdieľanie. Otvorí sa predvyplnené hlásenie na GitHube, v ktorom je len odosielateľ a text pred hodnotou, nie e-mail. Skontroluj ho a odošli. Po kontrole sa pravidlo dostane do ďalšej verzie pre všetkých. Samo sa neodosiela nič.
 
 ### SMS a zdieľanie z telefónu
 
@@ -176,7 +196,7 @@ Widget sa neobnovuje okamžite, ťuknutím ho obnovíš. PIN na ploche vidí ka�
 | `baliky_sk_text` | výsledok spracovaného textu |
 | `baliky_sk_zdielany_text` | zdieľaný text, v ktorom balík nebol |
 
-**Akcie:** `baliky_sk.pridat`, `upravit`, `prevzate`, `zaukolovat`, `spracuj_text`, `aktualizovat`, `historia`, `odstranit`, `peniaze_vratene`, `reklamacia_vybavena`, `emaily`, `email_znova`. Osobu zadávaš menom z nastavení.
+**Akcie:** `baliky_sk.pridat`, `upravit`, `prevzate`, `zaukolovat`, `spracuj_text`, `aktualizovat`, `historia`, `odstranit`, `stornovat`, `peniaze_vratene`, `reklamacia_vybavena`, `emaily`, `email_znova`. Osobu zadávaš menom z nastavení.
 
 Príklad – oznam na reproduktore:
 
@@ -243,4 +263,4 @@ All your household's parcels in the Home Assistant you already run, with no extr
 
 The code is written with the help of AI (Claude). This is an early version; bug reports are welcome in [Issues](https://github.com/misqb/baliky-sk/issues).
 
-DHL uses its official API (free key), Chronopost a public service. Packeta, Slovenská pošta and Lidl are read from their web tracking, which is not intended for automated use: they are **off by default** and may stop working at any time. GLS and SPS can be enabled too, but their sites ask not to be read automatically (`robots.txt`), so they are off by default and read at most once an hour. Alza is updated from e-mails, SMS and app notifications only; DPD too, unless you add the separate [ha-dpd](https://github.com/ha-parcel-integrations/ha-dpd) integration.
+DHL uses its official API (free key). Packeta, Slovenská pošta and Lidl are read from their web tracking, which is not intended for automated use: they are **off by default** and may stop working at any time. GLS and SPS can be enabled too, but their sites ask not to be read automatically (`robots.txt`), so they are off by default and read at most once an hour. Alza is updated from e-mails, SMS and app notifications only; DPD too, unless you add the separate [ha-dpd](https://github.com/ha-parcel-integrations/ha-dpd) integration.
