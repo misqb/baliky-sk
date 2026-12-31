@@ -139,7 +139,7 @@
         },
         "data_description": {
           "imap_entry": "Pick a mailbox from the IMAP integration. A separate address that only receives parcel e-mails is recommended. Empty = e-mails are not processed.",
-          "dennik_emailov": "The last 200 e-mails (sender, subject, short excerpt) stored in your Home Assistant.",
+          "dennik_emailov": "The last 200 e-mails (sender, subject, short preview) and 30 parcel messages from SMS, stored in your Home Assistant. Used for learning.",
           "upozornenia_telefonu": "Android only: enable the \"Last notification\" sensor in the Home Assistant app and grant notification access. Then fill in the sensor's \"Allow list\" (Messages, myDPD and Alza are enough); without it newer app versions send nothing and the sensor stays unknown.",
           "mapa": "The pickup point name is sent to OpenStreetMap Nominatim."
         }
@@ -554,6 +554,52 @@
         "id": {
           "name": "Rule ID",
           "description": "From the E-mail log action."
+        }
+      }
+    },
+    "nauc_text": {
+      "name": "Learn from a text or SMS",
+      "description": "Remembers where the correct values are in such messages and processes the text again.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "The whole message."
+        },
+        "znak": {
+          "name": "Identifying word",
+          "description": "A word present in every such message, for example the shop name. Defaults to the carrier."
+        },
+        "veta": {
+          "name": "Sentence",
+          "description": "How to recognise the status or a message to ignore."
+        },
+        "ignorovat": {
+          "name": "Ignore",
+          "description": "Do not process messages with this sentence."
+        },
+        "cislo": {
+          "name": "Parcel number",
+          "description": "Exactly as in the text."
+        },
+        "dopravca": {
+          "name": "Carrier",
+          "description": "For example packeta, posta, dpd, ine."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "Exactly as in the text."
+        },
+        "miesto": {
+          "name": "Pickup point",
+          "description": "Exactly as in the text."
+        },
+        "nazov": {
+          "name": "Name",
+          "description": "Exactly as in the text."
+        },
+        "stav": {
+          "name": "Status",
+          "description": "What a message with this sentence means."
         }
       }
     }

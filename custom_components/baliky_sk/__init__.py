@@ -24,7 +24,7 @@ from .notifikacie import Notifikacie
 from .parcel import ParcelZdroj
 
 INTERVAL = timedelta(minutes=20)
-SLUZBY = ("nauc", "pravidlo_zmazat", "stornovat", "pridat", "upravit", "zaukolovat", "prevzate", "odstranit", "historia", "aktualizovat", "spracuj_text",
+SLUZBY = ("nauc", "nauc_text", "pravidlo_zmazat", "stornovat", "pridat", "upravit", "zaukolovat", "prevzate", "odstranit", "historia", "aktualizovat", "spracuj_text",
           "peniaze_vratene", "reklamacia_vybavena", "emaily", "email_znova")
 
 
@@ -156,11 +156,14 @@ def _sluzby(hass: HomeAssistant, m: Manazer) -> None:
         m.reklamacia_vybavit(call.data["cislo"], call.data["vysledok"], m.osoba_id(call.data["kto"]), call.data["vybavena"])
 
     async def emaily(call: ServiceCall):
-        return {"emaily": m.emaily, "entry_id": m.imap_entry(), "pravidla": m.pravidla}
+        return {"emaily": m.emaily, "entry_id": m.imap_entry(), "pravidla": m.pravidla, "texty": m.texty}
 
     async def nauc(call: ServiceCall):
         d = dict(call.data)
         return await m.nauc_email(d.pop("entry_id") or m.imap_entry(), d.pop("uid"), **d)
+
+    async def nauc_text(call: ServiceCall):
+        return await m.nauc_text(**call.data)
 
     async def pravidlo_zmazat(call: ServiceCall):
         m.zmaz_pravidlo(call.data["id"])
@@ -206,6 +209,10 @@ def _sluzby(hass: HomeAssistant, m: Manazer) -> None:
     reg("emaily", emaily, {}, SupportsResponse.ONLY)
     reg("nauc", nauc, {
         vol.Required("uid"): txt, vol.Optional("entry_id", default=""): txt, vol.Optional("ignorovat", default=False): cv.boolean,
+        vol.Optional("stav", default=""): vol.Any("", vol.In(list(STAVY))), vol.Optional("dopravca", default=""): vol.Any("", vol.In(list(DOPRAVCOVIA))),
+        **{vol.Optional(k, default=""): txt for k in ("cislo", "pin", "miesto", "nazov")}}, SupportsResponse.ONLY)
+    reg("nauc_text", nauc_text, {
+        vol.Required("text"): txt, **{vol.Optional(k, default=""): txt for k in ("znak", "veta")}, vol.Optional("ignorovat", default=False): cv.boolean,
         vol.Optional("stav", default=""): vol.Any("", vol.In(list(STAVY))), vol.Optional("dopravca", default=""): vol.Any("", vol.In(list(DOPRAVCOVIA))),
         **{vol.Optional(k, default=""): txt for k in ("cislo", "pin", "miesto", "nazov")}}, SupportsResponse.ONLY)
     reg("pravidlo_zmazat", pravidlo_zmazat, {vol.Required("id"): txt})

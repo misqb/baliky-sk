@@ -95,3 +95,15 @@ nauc:
 pravidlo_zmazat:
   fields:
     id: {required: true, selector: {text: {}}}
+nauc_text:
+  fields:
+    text: {required: true, selector: {text: {multiline: true}}}
+    znak: {selector: {text: {}}}
+    veta: {selector: {text: {}}}
+    ignorovat: {selector: {boolean: {}}}
+    cislo: {selector: {text: {}}}
+    dopravca: {selector: {text: {}}}
+    pin: {selector: {text: {}}}
+    miesto: {selector: {text: {}}}
+    nazov: {selector: {text: {}}}
+    stav: {selector: {select: {options: [pripravuje_sa, na_ceste, dorucuje_sa, na_vydajnom_mieste, dorucene, vratene]}}}

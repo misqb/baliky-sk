@@ -72,6 +72,7 @@ class Manazer:
         self.store_emaily = Store(hass, 1, f"{DOMAIN}.emaily")
         self.emaily: list[dict] = []  # denník prijatých e-mailov (najnovšie prvé)
         self.pravidla: list[dict] = []  # čo používateľ naučil (ucenie.py)
+        self.texty: list[dict] = []  # posledné SMS a texty o balíkoch
         self.spolocne: list[dict] = []  # pravidlá dodané s integráciou
 
     # ---------- ľudia a miesta z nastavení ----------
@@ -874,7 +875,63 @@ class Manazer:
             await self.aktualizuj_jeden(trk)
         return najdene
 
+    TEXTY_MAX = 30
+
+    def _zapis_text(self, text, zdroj, vysledok, poznamka=""):
+        """Posledné správy o balíkoch (SMS, appky, vložený text) – aby sa dalo ukázať, čo sa rozpoznalo zle. Iné správy sa neukladajú."""
+        if not self.moznosti[O_DENNIK] or not (vysledok or poznamka or zdroj == "vložené" or dop.o_baliku(text)):
+            return
+        text = text.strip()[:1500]
+        self.texty = [{"id": secrets.token_hex(4), "cas": dt_util.now().isoformat(timespec="seconds"), "zdroj": zdroj, "text": text,
+                       "vysledok": [str(x)[:300] for x in (vysledok or [])], "poznamka": poznamka},
+                      *(x for x in self.texty if x["text"] != text)][:self.TEXTY_MAX]
+        self.store_emaily.async_delay_save(self._emaily_data, 2)
+
+    async def nauc_text(self, text, znak="", veta="", ignorovat=False, stav="", dopravca="", **hodnoty) -> dict:
+        """Učenie zo SMS / textu. znak = slovo, podľa ktorého sa takáto správa spozná (predvolene dopravca)."""
+        text = str(text or "")
+        znak = znak.strip() or next((z for z in ("alza", "packeta", "zasielkovna", "dpd", "gls", "sps", "dhl", "slovenska posta", "posta")
+                                     if ucenie.od_znaku(z, text)), "")
+        od = ucenie.od_znaku(znak, text)
+        if not od:
+            return {"ok": False, "chyba": "Doplň slovo, podľa ktorého takú správu spoznám, napríklad názov obchodu. Musí byť v texte."}
+        naucene, nenajdene = [], []
+        if ignorovat or stav:
+            if v := ucenie.vzor_vety(veta, text):
+                ucenie.pridaj(self.pravidla, {"id": secrets.token_hex(4), "od": od, "pole": "ignoruj" if ignorovat else "stav",
+                                              "predmet": v, **({} if ignorovat else {"stav": stav})})
+                naucene.append("ignoruj" if ignorovat else "stav")
+            else:
+                return {"ok": False, "chyba": "Skopíruj z textu aj vetu, podľa ktorej to spoznám (aspoň dve slová)."}
+        if not ignorovat:
+            for pole in ucenie.POLIA:
+                if not (h := str(hodnoty.get(pole) or "").strip()):
+                    continue
+                if p := ucenie.nauc(od, pole, h, text, dopravca if dopravca in DOPRAVCOVIA else ""):
+                    ucenie.pridaj(self.pravidla, p)
+                    naucene.append(pole)
+                else:
+                    nenajdene.append(pole)
+        if not naucene:
+            return {"ok": False, "chyba": "Z týchto údajov sa nedalo nič naučiť. Skopíruj ich presne tak, ako sú v texte.", "nenajdene": nenajdene}
+        self.store_emaily.async_delay_save(self._emaily_data, 2)
+        v = await self.spracuj_text(text, "vložené", potvrdit=False)
+        return {"ok": True, "od": od, "naucene": naucene, "nenajdene": nenajdene, "vysledok": v or []}
+
     async def spracuj_text(self, text, zdroj, device_id=None, potvrdit=True, nazov="", od="", naucene=None):
+        """E-mail má pravidlá už použité; pri SMS, appkách a vloženom texte sa použijú tu."""
+        if zdroj == "e-mail":
+            return await self._spracuj_text(text, zdroj, device_id, potvrdit, nazov, od, naucene)
+        text = str(text or "")
+        nau = ucenie.pouzi_text([*self.pravidla, *self.spolocne], text)
+        if nau.get("ignoruj"):
+            self._zapis_text(text, zdroj, [], "ignorované podľa naučeného pravidla")
+            return ["Správa sa ignoruje podľa naučeného pravidla."] if zdroj == "vložené" else None
+        v = await self._spracuj_text(text, zdroj, device_id, potvrdit, nau.get("nazov") or nazov, od, nau)
+        self._zapis_text(text, zdroj, v)
+        return v
+
+    async def _spracuj_text(self, text, zdroj, device_id=None, potvrdit=True, nazov="", od="", naucene=None):
         """Vytiahne z textu (SMS/e-mail) čísla zásielok a PIN. Vráti zhrnutie a pošle udalosť baliky_sk_text."""
         text = str(text or "")
         osoba, zariadenie = self._osoba_zariadenia(device_id)
@@ -1029,6 +1086,26 @@ class Manazer:
                             + (f" · ⏳ do {expir}" if expir and len(najdene) == 1 else "")
                             + (f" · 📅 {ocak}" if ocak and len(najdene) == 1 else "")
                             + (f" · {b['stav_text']}" if zmena_stavu else ""))
+        def _doplnit(b):
+            """Miesto a stav podľa naučeného pravidla k balíku, ktorý sa našiel bez čísla zásielky."""
+            if nau.get("miesto") and not b.get("miesto_rucne"):
+                b["miesto"] = nau["miesto"]
+            return f" · {b['stav_text']}" if nau.get("stav") and self._stav_z_oznamenia(b, zs) else ""
+
+        if nau.get("znak") and not najdene and not vysledok_alza:
+            # správa bez čísla: balík, ktorý má spoznávacie slovo v obchode, názve alebo dopravcovi
+            kand = [b for b in self.baliky.values() if not b.get("prevzate") and not b.get("vratka") and b.get("smer", "prijimam") == "prijimam"
+                    and b["stav"] != "dorucene" and nau["znak"] in dop._bez_diakritiky(" ".join((b.get("od", ""), b.get("nazov", ""), DOPRAVCOVIA.get(b["dopravca"], ""))))]
+            if len(kand) == 1:
+                b = kand[0]
+                if pin:
+                    await self.upravit(b["cislo"], pin=pin)
+                if expir:
+                    b["ulozene_do"] = expir
+                txt_stav = _doplnit(b)
+                cisla.append(b["cislo"])
+                vysledok.append(f"📦 {b.get('nazov') or b['cislo']}" + (f" · 🔑 PIN {pin}" if pin else "") + (f" · 📍 {nau['miesto']}" if nau.get("miesto") else "") + txt_stav)
+                pin, zs = "", None
         if zs and not najdene and not vysledok_alza and napoveda:
             # oznámenie bez čísla (napr. appka myDPD) – priraď k jedinému aktívnemu balíku toho dopravcu
             kand = [b for b in self.baliky.values() if (b["dopravca"] == napoveda or (napoveda == "dpd" and b["dopravca"] == "chronopost" and b.get("partner")))
@@ -1043,7 +1120,7 @@ class Manazer:
                 vysledok.append(f"❓ Stav „{zs[1]}“ – neviem ku ktorému z {len(kand)} balíkov ({napoveda}).")
         if pin and pin == alza_pin:
             pin = ""  # už uložený k Alza objednávke
-        if pin and not najdene and not dop.o_baliku(text):
+        if pin and not najdene and not nau.get("pin") and not dop.o_baliku(text):
             pin = ""  # správa nie je o balíku
         if pin and not najdene:
             kandidati = [
@@ -1063,8 +1140,9 @@ class Manazer:
                     vyber[0]["ulozene_do"] = expir
                 elif ocak:
                     vyber[0]["ocakavane"] = ocak
+                txt_stav = _doplnit(vyber[0])
                 cisla.append(vyber[0]["cislo"])
-                vysledok.append(f"🔑 PIN {pin} uložený k balíku {vyber[0].get('nazov') or vyber[0]['cislo']}")
+                vysledok.append(f"🔑 PIN {pin} uložený k balíku {vyber[0].get('nazov') or vyber[0]['cislo']}{txt_stav}")
             else:
                 vysledok.append(f"🔑 Našiel som PIN {pin}, ale neviem ku ktorému balíku ({len(vyber)} možností) – doplň ho v dashboarde.")
         if cisla:
@@ -1161,7 +1239,7 @@ class Manazer:
     EMAILY_MAX = 200
 
     def _emaily_data(self) -> dict:
-        return {"emaily": self.emaily, "pravidla": self.pravidla}
+        return {"emaily": self.emaily, "pravidla": self.pravidla, "texty": self.texty}
 
     async def nauc_email(self, entry_id: str, uid: str, ignorovat=False, stav="", dopravca="", **hodnoty) -> dict:
         """Naučí sa z príkladu a e-mail hneď spracuje znova."""
@@ -1200,6 +1278,7 @@ class Manazer:
         d = await self.store_emaily.async_load() or {}
         self.emaily = d.get("emaily", [])
         self.pravidla = d.get("pravidla", [])
+        self.texty = d.get("texty", [])
         self.spolocne = await self.hass.async_add_executor_job(ucenie.spolocne)
 
     def _zapis_email(self, d: dict, vysledok, poznamka: str = "") -> None:

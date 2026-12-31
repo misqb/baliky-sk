@@ -89,29 +89,38 @@ def _navestie(pred: str) -> str:
     return pred
 
 
+def _navestia(pred: str) -> list[str]:
+    """Možné návestia od najkratšieho: len posledná veta bez čísel (adresa či dátum pred ňou sú nabudúce iné), potom dlhšie."""
+    dlhe = _navestie(pred)
+    kratke = re.split(r"[.!?;,]\s+|\S*#\S*\s*", dlhe)[-1].strip()
+    return [x for x in dict.fromkeys((kratke, dlhe)) if len(re.sub(r"[^a-z]", "", x)) >= 3]
+
+
 def _vytiahni(p: dict, r: list[str]) -> str:
     for i, riadok in enumerate(r):
-        n = _norm(riadok)
-        if p["kde"] == "pod":
-            if not n.endswith(p["pred"]) or i + 1 >= len(r):
-                continue
-            kus = r[i + 1]
-        else:
-            j = n.find(p["pred"])
-            if j < 0:
-                continue
-            kus = riadok[j + len(p["pred"]):]
-        kus = kus.lstrip(" :#=-–.„\"'([")
-        if p["pole"] in ("cislo", "pin"):
-            if m := re.match(rf"({p['tvar']})(?![A-Za-z0-9])", kus, re.I):
-                return re.sub(r"[ \-]", "", m.group(1)).upper()
-        else:
-            if p.get("koniec"):
-                kus = kus.split(p["koniec"], 1)[0]
-            kus = kus.strip(" .,;“\"'")
-            if 2 <= len(kus) <= 160:
-                return kus
+        for kus in _kusy(p, r, i, riadok):
+            if h := _hodnota(p, kus):
+                return h
     return ""
+
+
+def _kusy(p: dict, r: list[str], i: int, riadok: str) -> list[str]:
+    """Texty hneď za každým výskytom návestia."""
+    n = _norm(riadok)
+    if p["kde"] == "pod":
+        return [r[i + 1]] if n.endswith(p["pred"]) and i + 1 < len(r) else []
+    return [riadok[m.end():] for m in re.finditer(r"(?<![a-z])" + re.escape(p["pred"]), n)]
+
+
+def _hodnota(p: dict, kus: str) -> str:
+    kus = kus.lstrip(" :#=-–.„\"'([")
+    if p["pole"] in ("cislo", "pin"):
+        m = re.match(rf"({p['tvar']})(?![A-Za-z0-9])", kus, re.I)
+        return re.sub(r"[ \-]", "", m.group(1)).upper() if m else ""
+    if p.get("koniec"):
+        kus = kus.split(p["koniec"], 1)[0]
+    kus = kus.strip(" .,;“\"'")
+    return kus if 2 <= len(kus) <= 160 else ""
 
 
 def nauc(od: str, pole: str, hodnota: str, text: str, dopravca: str = "") -> dict | None:
@@ -131,26 +140,27 @@ def nauc(od: str, pole: str, hodnota: str, text: str, dopravca: str = "") -> dic
     r = riadky(text)
     for i, riadok in enumerate(r):
         for m in re.finditer(hladaj, riadok, re.I):
-            pred, kde = _navestie(_norm(riadok[:m.start()])), "riadok"
-            if len(re.sub(r"[^a-z]", "", pred)) < 3:
+            navestia, kde = _navestia(_norm(riadok[:m.start()])), "riadok"
+            if not navestia:
                 if not i or re.search(r"[a-z]", _norm(riadok[:m.start()])):
                     continue
-                pred, kde = _navestie(_norm(r[i - 1])), "pod"
-                if len(re.sub(r"[^a-z]", "", pred)) < 3:
-                    continue
-            p = {"od": od, "pole": pole, "pred": pred, "kde": kde}
-            if pole in ("cislo", "pin"):
-                p["tvar"] = _tvar(pole, hodnota)
-            else:
-                za = riadok[m.end():]
-                k = re.match(r"\s*[^\w\s]", za)  # čím hodnota končí: „ (“, „,“ …
-                if za.strip(" .,;“\"'") and not k:
-                    continue
-                p["koniec"] = k.group(0) if za.strip(" .,;“\"'") else ""
-            if pole == "cislo" and dopravca:
-                p["dopravca"] = dopravca
-            if _vytiahni(p, r).upper() == ocakavane.upper():  # pravidlo musí na príklade naozaj fungovať
-                return {"id": secrets.token_hex(4), **p}
+                navestia, kde = _navestia(_norm(r[i - 1])), "pod"
+            for pred in navestia:
+                p = {"od": od, "pole": pole, "pred": pred, "kde": kde}
+                if pole in ("cislo", "pin"):
+                    p["tvar"] = _tvar(pole, hodnota)
+                    if pole == "cislo" and dopravca:
+                        p["dopravca"] = dopravca
+                    konce = [None]
+                else:
+                    za = riadok[m.end():]  # čím hodnota končí: „ (“, „,“, „ do“ … – prvé, čo na príklade funguje
+                    konce = [k.group(0) for v in (r"\s*[^\w\s]", r"\s*[^\w\s]?\s*\S+(?=\s|$)", r"\s*\S+\s+\S+(?=\s|$)")
+                             if (k := re.match(v, za)) and not re.search(r"\d", k.group(0))] if za.strip(" .,;“\"'") else [""]
+                for koniec in konce:
+                    if koniec is not None:
+                        p["koniec"] = koniec
+                    if _vytiahni(p, r).upper() == ocakavane.upper():  # pravidlo musí na príklade naozaj fungovať
+                        return {"id": secrets.token_hex(4), **p}
     return None
 
 
@@ -166,6 +176,45 @@ def pouzi(pravidla: list[dict], od: str, predmet: str, text: str) -> dict:
         if p["pole"] == "stav" and p["predmet"] == vp:
             out.setdefault("stav", p["stav"])
         elif p["pole"] in POLIA and p["pole"] not in out and (h := _vytiahni(p, r)):
+            out[p["pole"]] = h
+            if p["pole"] == "cislo" and p.get("dopravca"):
+                out["dopravca"] = p["dopravca"]
+    return out
+
+
+# ---------- SMS, upozornenia appiek a vložený text ----------
+# odosielateľ sa nedá zistiť ako pri e-maile, preto pravidlo platí pre správy s určitým slovom: od = „sms:dpd“
+SMS = "sms:"
+
+
+def _ma_slovo(znak: str, text: str) -> bool:
+    return bool(znak) and re.search(rf"(?<![a-z#]){re.escape(znak)}(?![a-z#])", text) is not None
+
+
+def od_znaku(znak: str, text: str) -> str:
+    """„sms:<slovo>“, ak je slovo v texte naozaj."""
+    z = " ".join(_norm(znak or "").split())
+    return SMS + z if len(re.sub(r"[^a-z]", "", z)) >= 3 and _ma_slovo(z, " ".join(_norm(text).split())) else ""
+
+
+def vzor_vety(veta: str, text: str) -> str:
+    v = " ".join(riadky(_norm(veta or "")))
+    return v if len(re.sub(r"[^a-z]", "", v)) >= 6 and v in " ".join(riadky(_norm(text))) else ""
+
+
+def pouzi_text(pravidla: list[dict], text: str) -> dict:
+    cely, r, out = " ".join(riadky(_norm(text))), riadky(text), {}
+    for p in pravidla:  # out["znak"] = slovo, podľa ktorého sa hľadá balík, keď v správe nie je číslo
+        if not str(p.get("od", "")).startswith(SMS) or not _ma_slovo(p["od"][len(SMS):], cely):
+            continue
+        if p["pole"] in ("stav", "ignoruj"):
+            if p["predmet"] in cely:
+                out.setdefault("znak", p["od"][len(SMS):])
+                if p["pole"] == "ignoruj":
+                    return {"ignoruj": True}
+                out.setdefault("stav", p["stav"])
+        elif p["pole"] in POLIA and p["pole"] not in out and (h := _vytiahni(p, r)):
+            out.setdefault("znak", p["od"][len(SMS):])
             out[p["pole"]] = h
             if p["pole"] == "cislo" and p.get("dopravca"):
                 out["dopravca"] = p["dopravca"]

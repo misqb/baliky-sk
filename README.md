@@ -25,7 +25,7 @@ Jeden balík je v Packete, druhý v AlzaBoxe a tretí vezie kuriér. PIN prišie
 - **Dopravcovia:** Packeta, Slovenská pošta, SPS, DPD, GLS, DHL, objednávky z Alzy a čokoľvek iné zadané ručne. Nie u všetkých sa stav sťahuje sám, pozri [prehľad](#dopravcovia).
 - **Ľudia a miesta podľa teba:** mená, farby, telefóny, domov, práca… Kto žije sám, nastaví len seba.
 - **Notifikácie s tlačidlami:** Prevzaté, Zadať PIN, poprosiť druhého o vyzdvihnutie, Navigovať. Čo nechceš, vypneš.
-- **Učenie:** keď e-mail rozpozná zle, ukážeš mu správne údaje a nabudúce ich nájde sám
+- **Učenie:** keď e-mail alebo SMS rozpozná zle, ukážeš mu správne údaje a nabudúce ich nájde sám
 - **Karta** na dashboard, **mapa** výdajných miest a **história**
 - **Senzor pre widget** v telefóne, ďalšie senzory a udalosti pre vlastné automatizácie
 
@@ -101,6 +101,8 @@ Ak samostatnú schránku nechceš, dá sa vybrať aj bežná. Prečítajú sa v�
 ### Keď e-mail rozpozná zle
 
 Na dashboard pridaj kartu `custom:baliky-sk-emaily-card`, ťukni na e-mail a zvoľ **Naučiť**. Skopíruj z textu správne číslo, PIN, miesto alebo názov, prípadne povedz, čo e-mail s takým predmetom znamená. Integrácia si zapamätá, kde ich u toho odosielateľa hľadať, a e-mail hneď spracuje znova. Reklamu a iné zbytočné e-maily môžeš dať **ignorovať**.
+
+**SMS a upozornenia appiek:** v tej istej karte rozbaľ *SMS a iné správy*. Ukáže posledných 30 správ o balíkoch, pri zlej ťukni na **Naučiť**, alebo vlož vlastný text. Iné SMS sa neukladajú.
 
 Učí sa z príkladov priamo v tvojom Home Assistante, bez AI a bez internetu. Ak obchod e-mail zmení, ukáž mu ho znova.
 
@@ -218,7 +220,7 @@ To isté bez písania YAML: [blueprint vlastná akcia](blueprints/automation/bal
 
 ## Súkromie
 
-- Balíky, PIN kódy, obrázky aj denník e-mailov ostávajú **vo tvojom Home Assistante** (`.storage/baliky_sk.*` a `baliky_sk_obrazky/`). PIN kódy sú aj v atribútoch senzora, vidí ich teda každý s prístupom do tvojho HA. Stav senzora `sensor.baliky_widget` sa s PIN kódmi ukladá aj do histórie; ak to nechceš, vylúč ho v nastavení [recorder](https://www.home-assistant.io/integrations/recorder/) alebo senzor vypni.
+- Balíky, PIN kódy, obrázky, denník e-mailov aj posledné správy o balíkoch ostávajú **vo tvojom Home Assistante** (`.storage/baliky_sk.*` a `baliky_sk_obrazky/`). PIN kódy sú aj v atribútoch senzora, vidí ich teda každý s prístupom do tvojho HA. Stav senzora `sensor.baliky_widget` sa s PIN kódmi ukladá aj do histórie; ak to nechceš, vylúč ho v nastavení [recorder](https://www.home-assistant.io/integrations/recorder/) alebo senzor vypni.
 - Dopravcovi sa posiela iba číslo zásielky.
 - Názov výdajného miesta sa posiela službe OpenStreetMap kvôli mape. Dá sa vypnúť.
 - Obrázok čiarového kódu do notifikácie (`/api/baliky_sk/kod/…`) funguje bez prihlásenia, lebo ho sťahuje telefón. Nakreslí len text z adresy, nič o balíkoch neprezradí.

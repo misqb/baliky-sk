@@ -139,7 +139,7 @@
         },
         "data_description": {
           "imap_entry": "Vyber schránku z integrácie IMAP. Odporúčame samostatnú adresu, na ktorú si preposielaš len e-maily o balíkoch. Prázdne = e-maily sa nespracúvajú.",
-          "dennik_emailov": "Posledných 200 e-mailov (odosielateľ, predmet, krátka ukážka) uložených v tvojom Home Assistante.",
+          "dennik_emailov": "Posledných 200 e-mailov (odosielateľ, predmet, krátka ukážka) a 30 správ o balíkoch zo SMS, uložených v tvojom Home Assistante. Používa sa pri učení.",
           "upozornenia_telefonu": "Len Android: v appke Home Assistant zapni senzor „Last notification“ a povoľ prístup k oznámeniam. V nastaveniach senzora potom vyplň „Zoznam povolení“ (stačí appka Správy, myDPD a Alza), inak novšia appka neposiela nič a senzor ostane neznámy.",
           "mapa": "Názov výdajného miesta sa odošle službe OpenStreetMap Nominatim."
         }
@@ -554,6 +554,52 @@
         "id": {
           "name": "ID pravidla",
           "description": "Z akcie Denník e-mailov."
+        }
+      }
+    },
+    "nauc_text": {
+      "name": "Naučiť z textu alebo SMS",
+      "description": "Zapamätá si, kde sú v takých správach správne údaje, a text spracuje znova.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Celá správa."
+        },
+        "znak": {
+          "name": "Spoznávacie slovo",
+          "description": "Slovo, ktoré je v každej takej správe, napríklad názov obchodu. Predvolene dopravca."
+        },
+        "veta": {
+          "name": "Veta",
+          "description": "Podľa čoho spoznať stav alebo správu na ignorovanie."
+        },
+        "ignorovat": {
+          "name": "Ignorovať",
+          "description": "Správy s touto vetou nespracúvať."
+        },
+        "cislo": {
+          "name": "Číslo zásielky",
+          "description": "Presne ako v texte."
+        },
+        "dopravca": {
+          "name": "Dopravca",
+          "description": "Napríklad packeta, posta, dpd, ine."
+        },
+        "pin": {
+          "name": "PIN",
+          "description": "Presne ako v texte."
+        },
+        "miesto": {
+          "name": "Výdajné miesto",
+          "description": "Presne ako v texte."
+        },
+        "nazov": {
+          "name": "Názov",
+          "description": "Presne ako v texte."
+        },
+        "stav": {
+          "name": "Stav",
+          "description": "Čo znamená správa s touto vetou."
         }
       }
     }

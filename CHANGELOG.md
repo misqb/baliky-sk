@@ -1,5 +1,8 @@
 # Zmeny
 
+## 0.6.0
+- **Učenie aj zo SMS, upozornení appiek a vloženého textu.** V karte e-mailov pribudli posledné správy o balíkoch s tlačidlom Naučiť.
+
 ## 0.5.0
 - **Učenie z e-mailov**: v karte e-mailov ukážeš správne číslo, PIN, miesto, názov alebo stav a nabudúce ich nájde sám. Nechcené e-maily sa dajú ignorovať. Pravidlo sa dá dobrovoľne zdieľať, schválené prídu všetkým v ďalšej verzii.
 - Návod na samostatnú schránku a automatické preposielanie z Gmailu.
